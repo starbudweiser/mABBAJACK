@@ -1,6 +1,6 @@
 {
   "name": "mabbajack",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "description": "Portage macOS et installateur automatisé de modlists Wabbajack pour Skyrim",
   "author": "Starbudweiser",
   "type": "module",
