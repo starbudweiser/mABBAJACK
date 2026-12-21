@@ -2,6 +2,20 @@
 
 Notes de version / release notes (EN + FR). Translations in IT and ES: see the Nexus Mods page.
 
+## 2.0.7
+
+**English**
+
+- Nexus download errors are told apart (network, rate limit, server, link refused). An expired API key (401) now stops the install with a clear message.
+- A file of the wrong size reports the size received and expected, and a source site returning a web page instead of an archive is detected.
+- The harmless CrossOver "BottleDir" message no longer appears in the logs.
+
+**Français**
+
+- Les erreurs de téléchargement Nexus sont distinguées (réseau, limite, serveur, lien refusé). Une clé API expirée (401) arrête maintenant l'installation avec un message clair.
+- Un fichier de mauvaise taille indique la taille reçue et attendue, et un site source qui renvoie une page web au lieu d'une archive est détecté.
+- Le message inoffensif « BottleDir » de CrossOver n'apparaît plus dans les journaux.
+
 ## 2.0.4
 
 **English**

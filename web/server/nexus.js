@@ -57,6 +57,17 @@ export const nexusDomain = (gameName) => {
   return NEXUS_DOMAINS[g] || g;
 };
 
+/** Nature d'un échec Nexus : 'auth' (clé absente/expirée, 401), 'denied' (403/404 : lien refusé),
+ *  'limit' (429), 'server' (5xx), 'network' (coupure, délai dépassé). */
+export function nexusErrorKind(err) {
+  const s = err?.status;
+  if (s === 401) return 'auth';
+  if (s === 403 || s === 404) return 'denied';
+  if (s === 429) return 'limit';
+  if (s >= 500) return 'server';
+  return 'network';
+}
+
 export async function getNexusDownloadUrl(gameName, modId, fileId, apiKey) {
   gameName = nexusDomain(gameName);
   if (!apiKey || !modId || !fileId) return { url: null, requiresManual: true };
@@ -71,6 +82,6 @@ export async function getNexusDownloadUrl(gameName, modId, fileId, apiKey) {
     }
     return { url: null, requiresManual: true, isPremium: true };
   } catch (err) {
-    return { url: null, requiresManual: true, error: err.message };
+    return { url: null, requiresManual: true, error: err.message, errorKind: nexusErrorKind(err) };
   }
 }

@@ -26,6 +26,14 @@ import { cleanMacMetadataIfNeeded } from './macjunk.js';
 import { resolveMediaFire, resolveModDB, downloadFromMirrors, downloadMega } from './mirrors.js';
 
 const DOWNLOAD_CONCURRENCY = 3; // archives téléchargées en même temps
+/** Vrai si le début du fichier est une page web (site mort, page d'erreur enregistrée en .zip/.7z). */
+function looksLikeHtml(file) {
+  try {
+    const fd = fs.openSync(file, 'r'); const b = Buffer.alloc(512);
+    const n = fs.readSync(fd, b, 0, 512, 0); fs.closeSync(fd);
+    return /^\s*(<!doctype html|<html|<head|<\?xml)/i.test(b.subarray(0, n).toString('utf8'));
+  } catch { return false; }
+}
 const downloadFile = downloadHttp; // reprise (.part + Range) et nouvelles tentatives : downloaders.js
 
 // ──────────────────────────────────────────────────────────────────────
@@ -450,7 +458,8 @@ export async function startInstall(req, res) {
             if (modId && fileId) {
               const r = await getNexusDownloadUrl(state.GameName, modId, fileId, nexusApiKey);
               if (r.url) { url = r.url; }
-              else { requiresManual = true; manualUrl = r.manualUrl || `https://www.nexusmods.com/${nexusDomain(state.GameName)}/mods/${modId}?tab=files&file_id=${fileId}`; if (r.error) broadcastLog('warn', `  → Nexus : lien de téléchargement refusé (${r.error}) — téléchargement manuel requis`); else if (r.isPremium === false) broadcastLog('warn', `  → Nexus Standard : téléchargement manuel requis`); }
+              else { requiresManual = true; manualUrl = r.manualUrl || `https://www.nexusmods.com/${nexusDomain(state.GameName)}/mods/${modId}?tab=files&file_id=${fileId}`; if (r.errorKind === 'auth') throw new Error('Clé API Nexus expirée ou invalide (401) : renouvelez-la dans les réglages Nexus, puis relancez l\'installation.');
+                else if (r.error) broadcastLog('warn', `  → Nexus : ${({ denied: 'lien refusé par Nexus', limit: 'limite de requêtes atteinte, réessayez plus tard', server: 'Nexus ne répond pas correctement (erreur serveur)', network: 'erreur réseau, Nexus injoignable' })[r.errorKind] || 'lien indisponible'} (${r.error}) — téléchargement manuel requis`); else if (r.isPremium === false) broadcastLog('warn', `  → Nexus Standard : téléchargement manuel requis`); }
             } else { requiresManual = true; manualUrl = `https://www.nexusmods.com/${nexusDomain(state.GameName) || 'skyrimspecialedition'}/mods/${modId}`; }
           } else { requiresManual = true; }
 
@@ -488,7 +497,10 @@ export async function startInstall(req, res) {
             else await downloadFile(url, destFile, dlProgress, signal);
             const check = await verifyArchive(arc, destFile, { cache: hashCache, signal });
             hashCache.save();
-            if (!check.ok) throw new Error(`fichier téléchargé incorrect (${check.reason === 'size' ? `taille ${check.size} au lieu de ${arc.Size}` : 'hash différent du manifeste'})`);
+            if (!check.ok) {
+              if (looksLikeHtml(destFile)) throw new Error('le site source a renvoyé une page web au lieu de l\'archive (lien mort ou page d\'erreur) — téléchargez-la manuellement');
+              throw new Error(`fichier téléchargé incorrect (${check.reason === 'size' ? `taille reçue ${(check.size / 1048576).toFixed(1)} Mo, attendue ${(arc.Size / 1048576).toFixed(1)} Mo : version différente ou téléchargement tronqué` : 'hash différent du manifeste : fichier altéré ou autre version'})`);
+            }
             arc.status = 'ready'; arc.localPath = destFile; delete arc.wrongVersion;
             downloadedCount++;
             broadcastLog('success', `  ✓ Téléchargé et vérifié : ${archiveName}`);
