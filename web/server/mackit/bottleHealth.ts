@@ -44,6 +44,7 @@ export interface IHealthCheck {
 const GB = 1024 ** 3;
 const ROSETTA = "/Library/Apple/usr/share/rosetta/rosetta";
 const CROSSOVER = "/Applications/CrossOver.app/Contents/Info.plist";
+const CROSSOVER_PREVIEW = "/Applications/CrossOver Preview.app";
 
 const run = (cmd: string, args: string[]) =>
   new Promise<string>((resolve) =>
@@ -72,8 +73,26 @@ async function filesystemOf(p: string): Promise<string | undefined> {
   return parseMountType(await run("/sbin/mount", []), mountPoint);
 }
 
+const readConf = (bottle: IBottle) =>
+  readFile(path.join(bottle.path, "cxbottle.conf"), "utf8").catch(() => "");
+
 async function runtimeVersion(bottle: IBottle): Promise<string> {
   if (bottle.kind !== "crossover") return "Wine";
+  // une bouteille marquée Preview=1 tourne sous CrossOver Preview, dont le numéro d'appli est une
+  // date : la version de la bouteille (« 27.0.0.41069 ») dit mieux laquelle
+  const conf = await readConf(bottle);
+  if (/^"Preview"\s*=\s*"1"/m.test(conf)) {
+    const previewInstalled = await stat(CROSSOVER_PREVIEW).then(
+      () => true,
+      () => false,
+    );
+    if (previewInstalled) {
+      const version = /^"Version"\s*=\s*"([^"]+)"/m.exec(conf)?.[1];
+      return version !== undefined
+        ? `CrossOver Preview ${version.split(".").slice(0, 2).join(".")}`
+        : "CrossOver Preview";
+    }
+  }
   const plist = await readFile(CROSSOVER, "utf8").catch(() => "");
   const version = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/.exec(
     plist,
@@ -81,8 +100,6 @@ async function runtimeVersion(bottle: IBottle): Promise<string> {
   return version !== undefined ? `CrossOver ${version}` : "CrossOver";
 }
 
-const readConf = (bottle: IBottle) =>
-  readFile(path.join(bottle.path, "cxbottle.conf"), "utf8").catch(() => "");
 
 /** valeur d'une variable de [EnvironmentVariables] (ligne non commentée) */
 export function bottleEnv(conf: string, name: string): string | undefined {
