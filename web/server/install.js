@@ -17,7 +17,7 @@ import { HashCache, verifyArchive, verifyInstalledFiles, findStrayFiles, archive
 import { isTempPath, locateWabbajack } from './locate.js';
 import { userPath, resolveDirectivePath, detectGameRootFolders, setGameRootFolders, getGameRootFolders, KNOWN_GAME_ROOT_NAMES } from './paths.js';
 import { installDirName, writeSnapshot, removeFiles } from './update.js';
-import { installedSkseVersion, usageLines } from './readme.js';
+import { installedSkseVersion, docStrings, usageLines } from './readme.js';
 import { getExpectedSkyrimVersion, isGameFileArchive, isIgnorableGameFile, gameFileRel, GAME_EXES, isGameRoot, gameSearchDirs, expectedGameFilePath } from './gamefiles.js';
 import { getNexusDownloadUrl, nexusDomain, nexusFetch } from './nexus.js';
 import { makeDirResilient, testWriteAccess, find7z, findUnar, findTexconvBin } from './tools.js';
@@ -1098,39 +1098,46 @@ export async function startInstall(req, res) {
       // Liste qui rétrograde le jeu : la version réelle est celle du SKSE installé
       const skseVersion = installedSkseVersion(cleanDest);
       if (skseVersion) { expected.versionHint = skseVersion; if (expected.edition !== 'VR') { expected.label = /^1\.5\./.test(skseVersion) ? 'Skyrim SE' : 'Skyrim AE'; } }
+      const d = docStrings(uiLanguage);
+      const now = new Date().toLocaleString(d.locale);
       const readme = [
         `======================================================================`,
         ` mABBAJACK v3 — READY TO PLAY`,
         ` Modlist  : ${modlist.name} v${modlist.version || '?'}`,
-        ` Jeu cible : ${expected.label} (${expected.versionHint})`,
+        ` ${d.target} : ${expected.label} (${expected.versionHint})`,
         `======================================================================`,
         ``,
         ...usageLines(uiLanguage, { standalone: fs.existsSync(path.join(cleanDest, 'SkyrimSE.exe')) || fs.existsSync(path.join(cleanDest, 'SkyrimVR.exe')), version: expected.versionHint }),
         ``,
-        ...(fs.existsSync(path.join(cleanDest, 'profile-ini')) ? [`INI DE LA LISTE : dossier profile-ini/. Copiez-les dans « Documents/My Games/Skyrim Special Edition/ » (dans la bouteille sous CrossOver), après avoir sauvegardé les vôtres.`, ``] : []),
-        `STATISTIQUES :`,
-        `  Archives téléchargées : ${downloadedCount}`,
-        `  Directives traitées   : ${directivesProcessed} / ${directives.length}`,
-        `  Plugins actifs        : ${pluginCount}`,
-        `  Fichiers sources manquants : ${missingReport.length} (${missingReport.reduce((s, m) => s + m.files, 0)} fichier(s) de la modlist non installés)`,
-        ...missingReport.map((m) => `    - ${isGameFileArchive(m.arc) ? `[JEU] ${expectedGameFilePath(m.arc, gamePath)}` : `[MOD] ${m.arc.Name}${m.arc.wrongVersion ? ' [MAUVAISE VERSION]' : ''}${(manualUrls.get(m.arc.Name) || archiveSourceUrl(m.arc)) ? ` — ${manualUrls.get(m.arc.Name) || archiveSourceUrl(m.arc)}` : ''}`} (${m.files} fichier(s))`),
-        ...(failedArchives.length ? [`  Extractions en échec : ${failedArchives.length}`, ...failedArchives.map((f) => `    - ${f.name} (${f.files} fichier(s)) : ${f.reason}`)] : []),
-        ...(installCheck ? [`  Contrôle des fichiers  : ${installCheck.checked} vérifiés, ${installCheck.explained.length + installCheck.unexplained.length} absents, ${installCheck.wrongSize.length} de taille différente, ${(installCheck.stray || []).length} de mods désactivés (voir CONTROLE_INSTALLATION.txt)`] : []),
-        `  Généré le             : ${new Date().toLocaleString('fr-FR')}`,
+        ...(fs.existsSync(path.join(cleanDest, 'profile-ini')) ? [d.ini, ``] : []),
+        d.stats,
+        `  ${d.downloaded} : ${downloadedCount}`,
+        `  ${d.directives} : ${directivesProcessed} / ${directives.length}`,
+        `  ${d.plugins} : ${pluginCount}`,
+        `  ${d.missingSources} : ${missingReport.length} (${d.notInstalled(missingReport.reduce((t, m) => t + m.files, 0))})`,
+        ...missingReport.map((m) => `    - ${isGameFileArchive(m.arc) ? `[${d.game}] ${expectedGameFilePath(m.arc, gamePath)}` : `[${d.mod}] ${m.arc.Name}${m.arc.wrongVersion ? ` [${d.wrongTag}]` : ''}${(manualUrls.get(m.arc.Name) || archiveSourceUrl(m.arc)) ? ` — ${manualUrls.get(m.arc.Name) || archiveSourceUrl(m.arc)}` : ''}`} (${d.files(m.files)})`),
+        ...(failedArchives.length ? [`  ${d.failed} : ${failedArchives.length}`, ...failedArchives.map((f) => `    - ${f.name} (${d.files(f.files)}) : ${f.reason}`)] : []),
+        ...(installCheck ? [`  ${d.check} : ${d.checkLine(installCheck.checked, installCheck.explained.length + installCheck.unexplained.length, installCheck.wrongSize.length, (installCheck.stray || []).length)}`] : []),
+        `  ${d.generated} : ${now}`,
         `======================================================================`,
       ].join('\n');
       fs.writeFileSync(path.join(cleanDest, 'README_READY_TO_PLAY.txt'), readme, 'utf-8');
       if (installCheck) {
         const sect = (title, rows) => rows.length ? [``, `${title} (${rows.length}) :`, ...rows] : [];
+        const n = (v) => `${Number(v || 0).toLocaleString(d.locale)} ${uiLanguage === 'fr' ? 'o' : 'B'}`;
+        const why = (a) => {
+          const w = a.wrongVersion;
+          return w.reason === 'size' ? d.size(w.path, n(w.size), n(a.Size)) : d.hash(w.path, w.hash, a.Hash);
+        };
         fs.writeFileSync(path.join(cleanDest, 'CONTROLE_INSTALLATION.txt'), [
-          `Contrôle de l'installation — ${modlist.name} v${modlist.version || '?'} — ${new Date().toLocaleString('fr-FR')}`,
-          `Fichiers vérifiés : ${installCheck.checked}`,
-          ...sect('ARCHIVES ABSENTES OU INCORRECTES', missingReport.map((m) => `  ${isGameFileArchive(m.arc) ? path.basename(gameFileRel(m.arc)) : m.arc.Name} — ${m.arc.wrongVersion ? `mauvaise version : ${describeWrongVersion(m.arc)}` : 'absente'} — ${m.files} directive(s)${archiveSourceUrl(m.arc) ? ` — ${archiveSourceUrl(m.arc)}` : ''}`)),
-          ...sect('EXTRACTIONS EN ÉCHEC', failedArchives.map((f) => `  ${f.name} — ${f.files} fichier(s) — ${f.reason}`)),
-          ...sect('ABSENTS (archive manquante)', installCheck.explained.map((m) => `  ${m.to}`)),
-          ...sect('ABSENTS (cause inconnue)', installCheck.unexplained.map((m) => `  ${m.to}`)),
-          ...sect('TAILLE DIFFÉRENTE', installCheck.wrongSize.map((m) => `  ${m.to} — ${m.actual} o au lieu de ${m.expected} o`)),
-          ...sect('FICHIERS DE MODS DÉSACTIVÉS (à supprimer)', (installCheck.stray || []).map((m) => `  ${m.path}  ← ${m.mod}`)),
+          `${d.control} — ${modlist.name} v${modlist.version || '?'} — ${now}`,
+          `${d.checked} : ${installCheck.checked}`,
+          ...sect(d.badArchives, missingReport.map((m) => `  ${isGameFileArchive(m.arc) ? path.basename(gameFileRel(m.arc)) : m.arc.Name} — ${m.arc.wrongVersion ? `${d.wrong} : ${why(m.arc)}` : d.absent} — ${d.nDirectives(m.files)}${archiveSourceUrl(m.arc) ? ` — ${archiveSourceUrl(m.arc)}` : ''}`)),
+          ...sect(d.failedTitle, failedArchives.map((f) => `  ${f.name} — ${d.files(f.files)} — ${f.reason}`)),
+          ...sect(d.explained, installCheck.explained.map((m) => `  ${m.to}`)),
+          ...sect(d.unexplained, installCheck.unexplained.map((m) => `  ${m.to}`)),
+          ...sect(d.wrongSize, installCheck.wrongSize.map((m) => `  ${m.to} — ${d.bytes(m.actual, m.expected)}`)),
+          ...sect(d.stray, (installCheck.stray || []).map((m) => `  ${m.path}  ← ${m.mod}`)),
         ].join('\n') + '\n', 'utf-8');
       }
 
