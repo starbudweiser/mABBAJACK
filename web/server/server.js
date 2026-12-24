@@ -439,7 +439,7 @@ app.post('/api/wabbajack/install-from-url', async (req, res) => {
   if (!url) return res.status(400).json({ error: 'url manquant' });
 
   const safeName = (title || 'modlist').replace(/[^a-zA-Z0-9._-]/g, '_');
-  const destFile = path.join(os.tmpdir(), `mwabbajack-uploads/${safeName}.wabbajack`);
+  const destFile = path.join(os.tmpdir(), `mabbajack-gallery/${safeName}.wabbajack`);
   fs.mkdirSync(path.dirname(destFile), { recursive: true });
   const partFile = `${destFile}.part`;
 

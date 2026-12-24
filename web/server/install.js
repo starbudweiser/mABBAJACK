@@ -323,7 +323,7 @@ export async function startInstall(req, res) {
       // Fichier chargé par copie temporaire (envoi du navigateur) : retrouver le vrai .wabbajack
       let wabbajackRealPath = modlist.localFilePath;
       // Fichier téléchargé par l'appli depuis la galerie : il n'existe nulle part ailleurs, inutile de fouiller les disques
-      const fromGallery = path.basename(path.dirname(wabbajackRealPath || '')) === 'mwabbajack-uploads';
+      const fromGallery = path.basename(path.dirname(wabbajackRealPath || '')) === 'mabbajack-gallery';
       if (fromGallery) broadcastLog('info', `📄 .wabbajack téléchargé depuis la galerie : dossier dédié = ${path.join(cleanDownloads, modlistDirName)}`);
       else if (isTempPath(wabbajackRealPath)) {
         const tmpSize = fileSizeOf(wabbajackRealPath);

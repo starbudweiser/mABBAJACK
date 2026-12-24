@@ -73,8 +73,17 @@ async function loadProfiles(raw, readEntry) {
   return profiles;
 }
 
-function pickProfile(profiles, wanted, modlistName) {
+/** Profil que l'auteur avait sélectionné dans Mod Organizer (ModOrganizer.ini), ou null. */
+async function authorProfile(raw, readEntry) {
+  const d = (raw.Directives || raw.directives || []).find((x) => /^modorganizer\.ini$/i.test(norm(x.To || x.to)));
+  const buf = d?.SourceDataID ? await readEntry(d.SourceDataID) : null;
+  const m = buf && /^selected_profile=(?:@ByteArray\((.*)\)|(.*?))\s*$/m.exec(buf.toString('utf8'));
+  return m ? (m[1] ?? m[2]) : null;
+}
+
+function pickProfile(profiles, wanted, modlistName, selected) {
   if (wanted && profiles.has(wanted)) return profiles.get(wanted);
+  if (selected && profiles.has(selected)) return profiles.get(selected);
   for (const p of profiles.values()) if (lc(p.name) === lc(modlistName)) return p;
   return profiles.values().next().value || null;
 }
@@ -336,7 +345,7 @@ function modSizes(raw) {
  */
 export async function buildOptions(raw, readEntry) {
   const profiles = await loadProfiles(raw, readEntry);
-  const def = pickProfile(profiles, null, raw.Name);
+  const def = pickProfile(profiles, null, raw.Name, await authorProfile(raw, readEntry));
   const sizes = modSizes(raw);
   const singles = singletonFiles(raw);
   const dets = new Map([...profiles.values()].map((p) => [p, detectChoices(p.items, singles)]));
@@ -394,7 +403,7 @@ export async function buildOptions(raw, readEntry) {
  */
 export async function buildSelection(raw, readEntry, options = {}) {
   const profiles = await loadProfiles(raw, readEntry);
-  const profile = pickProfile(profiles, options.profile, raw.Name);
+  const profile = pickProfile(profiles, options.profile, raw.Name, await authorProfile(raw, readEntry));
   const enable = new Set((options.enable || []).map(lc));
   const det = profile ? detectChoices(profile.items, singletonFiles(raw)) : null;
   const overrides = profile ? choiceOverrides(det, options.choices || {}) : new Map();
@@ -431,6 +440,14 @@ export async function buildSelection(raw, readEntry, options = {}) {
   const chosen = profile ? lc(profile.name) : '';
 
   const directives = raw.Directives || raw.directives || [];
+
+  // Mods absents du modlist.txt du profil choisi (propres à un autre profil) : non installés
+  if (profile && profile.mods.size > 0) {
+    for (const d of directives) {
+      const parts = norm(d.To || d.to).split('/');
+      if (parts.length > 2 && lc(parts[0]) === 'mods' && !profile.mods.has(lc(parts[1]))) excluded.add(lc(parts[1]));
+    }
+  }
 
   // CreateBSA d'un mod exclu → ses fichiers stagés (TEMP_BSA_FILES/<TempID>/…) sont inutiles
   const droppedTemp = new Set();
@@ -475,7 +492,7 @@ export async function buildSelection(raw, readEntry, options = {}) {
   return {
     profile: profile ? profile.name : null,
     profileItems: profile ? profile.items : [],
-    excludedMods: [...excluded],
+    excludedMods: [...excluded].filter((k) => !k.endsWith('_separator')),
     enabledOptional: [...turnedOn],
     pluginsAdded,
     skipHashes,

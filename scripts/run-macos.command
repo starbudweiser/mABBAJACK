@@ -1,13 +1,13 @@
 #!/bin/bash
 # ==============================================================================
-#  mWabbajack • macOS Skyrim Modlist Installer Launcher
+#  mABBAJACK • macOS Skyrim Modlist Installer Launcher
 # ==============================================================================
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 cd "$DIR/../web"
 
 echo -e "\033[1;36m====================================================\033[0m"
-echo -e "\033[1;36m         ⚡ mWabbajack • macOS Edition ⚡          \033[0m"
+echo -e "\033[1;36m         ⚡ mABBAJACK • macOS Edition ⚡          \033[0m"
 echo -e "\033[1;36m     Portage Modlist Installer pour Skyrim SE/AE    \033[0m"
 echo -e "\033[1;36m====================================================\033[0m"
 
@@ -31,8 +31,8 @@ fi
 echo -e "\033[1;33m[*] Compilation de l'interface...\033[0m"
 npm run build
 
-# Lancement du serveur unifié mWabbajack (API + Interface)
-echo -e "\033[1;32m[*] Démarrage du serveur mWabbajack sur http://localhost:3000...\033[0m"
+# Lancement du serveur unifié mABBAJACK (API + Interface)
+echo -e "\033[1;32m[*] Démarrage du serveur mABBAJACK sur http://localhost:3000...\033[0m"
 node server/server.js &
 SERVER_PID=$!
 
@@ -41,13 +41,13 @@ sleep 1.5
 open "http://localhost:3000"
 
 echo -e "\033[1;34m====================================================\033[0m"
-echo -e "\033[1;32m✓ mWabbajack est actif sur http://localhost:3000 !\033[0m"
+echo -e "\033[1;32m✓ mABBAJACK est actif sur http://localhost:3000 !\033[0m"
 echo -e "\033[0;37mPour arrêter l'application, appuyez sur [Ctrl + C] dans cette fenêtre.\033[0m"
 echo -e "\033[1;34m====================================================\033[0m"
 
 # Gestion de l'arrêt propre
 cleanup() {
-    echo -e "\n\033[1;33mArrêt des services mWabbajack...\033[0m"
+    echo -e "\n\033[1;33mArrêt des services mABBAJACK...\033[0m"
     kill $SERVER_PID 2>/dev/null
     exit 0
 }
