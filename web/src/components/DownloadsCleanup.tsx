@@ -53,8 +53,8 @@ export const DownloadsCleanup: React.FC<Props> = ({ downloadsPath, destPath }) =
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-white block font-medium">{ui.title}</span>
-          <span className="text-caption text-[#aaaaaa]">{ui.hint}</span>
+          <span className="text-[var(--text-strong)] block font-medium">{ui.title}</span>
+          <span className="text-caption text-[var(--text-muted)]">{ui.hint}</span>
         </div>
         <button type="button" className={`${btn.secondary} shrink-0`} onClick={scan} disabled={!canScan}>
           {busy === 'scan' ? ui.scanning : ui.scan}
@@ -63,23 +63,23 @@ export const DownloadsCleanup: React.FC<Props> = ({ downloadsPath, destPath }) =
 
       {result && (
         <div className="flex flex-col gap-1.5 text-body">
-          {result.blocked === 'no-install' && <span className="text-[#fbbf24]">{ui.noInstall}</span>}
-          {result.blocked === 'legacy' && <span className="text-[#fbbf24] break-all">{fill(ui.legacy, { dirs: result.legacy.map((d) => d.split('/').pop()).join(', ') })}</span>}
+          {result.blocked === 'no-install' && <span className="text-[var(--warning-soft)]">{ui.noInstall}</span>}
+          {result.blocked === 'legacy' && <span className="text-[var(--warning-soft)] break-all">{fill(ui.legacy, { dirs: result.legacy.map((d) => d.split('/').pop()).join(', ') })}</span>}
           {result.installs.length > 0 && (
-            <span className="text-caption text-[#aaaaaa] [overflow-wrap:anywhere]">{fill(ui.lists, { names: result.installs.map((i) => `${i.name} ${i.version}`).join(', ') })}</span>
+            <span className="text-caption text-[var(--text-muted)] [overflow-wrap:anywhere]">{fill(ui.lists, { names: result.installs.map((i) => `${i.name} ${i.version}`).join(', ') })}</span>
           )}
-          {!result.blocked && (result.unused.length === 0 ? <span className="text-[#4ade80]">{ui.none}</span> : (
+          {!result.blocked && (result.unused.length === 0 ? <span className="text-[var(--success-soft)]">{ui.none}</span> : (
             <>
               <details>
-                <summary className="cursor-pointer select-none text-white tabular-nums">{fill(ui.found, { n: result.unused.length, size: fmtBytes(result.totalSize, language) })}</summary>
-                <ul className="mt-1 ml-4 flex flex-col gap-0.5 text-caption text-[#cccccc] max-h-48 overflow-y-auto font-mono">
-                  {result.unused.slice(0, SHOWN).map((u) => <li key={u.path} className="break-all" title={u.name}>{u.name} <span className="text-[#707070]">({fmtBytes(u.size, language)})</span></li>)}
-                  {result.unused.length > SHOWN && <li className="text-[#707070]">{fill(ui.more, { n: result.unused.length - SHOWN })}</li>}
+                <summary className="cursor-pointer select-none text-[var(--text-strong)] tabular-nums">{fill(ui.found, { n: result.unused.length, size: fmtBytes(result.totalSize, language) })}</summary>
+                <ul className="mt-1 ml-4 flex flex-col gap-0.5 text-caption text-[var(--text)] max-h-48 overflow-y-auto font-mono">
+                  {result.unused.slice(0, SHOWN).map((u) => <li key={u.path} className="break-all" title={u.name}>{u.name} <span className="text-[var(--text-muted)]">({fmtBytes(u.size, language)})</span></li>)}
+                  {result.unused.length > SHOWN && <li className="text-[var(--text-muted)]">{fill(ui.more, { n: result.unused.length - SHOWN })}</li>}
                 </ul>
               </details>
               {confirming ? (
                 <div className="flex flex-col gap-2">
-                  <span className="text-[#fbbf24] whitespace-pre-line">{fill(ui.confirm, { n: result.unused.length, size: fmtBytes(result.totalSize, language) })}</span>
+                  <span className="text-[var(--warning-soft)] whitespace-pre-line">{fill(ui.confirm, { n: result.unused.length, size: fmtBytes(result.totalSize, language) })}</span>
                   <div className="flex gap-2">
                     <button type="button" className={btn.danger} onClick={trash} disabled={!!busy}>{fill(ui.trash, { n: result.unused.length })}</button>
                     <button type="button" className={btn.secondary} onClick={() => setConfirming(false)}>{ui.cancel}</button>
@@ -96,7 +96,7 @@ export const DownloadsCleanup: React.FC<Props> = ({ downloadsPath, destPath }) =
           ))}
         </div>
       )}
-      {message && <span className="text-caption text-[#aaaaaa] block [overflow-wrap:anywhere]">{message}</span>}
+      {message && <span className="text-caption text-[var(--text-muted)] block [overflow-wrap:anywhere]">{message}</span>}
     </div>
   );
 };

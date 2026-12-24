@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { DrawnCheck } from './Fx';
+import { Icon, richLine } from './Icon';
 import { useI18n } from '../locales';
 import { InstallProgress, LogEntry } from '../types/wabbajack';
 import { btn, Divider } from '../design';
@@ -96,28 +98,28 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const isActive = !hasError && !isCompleted && progress.stage !== 'idle';
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-y-auto bg-[#181818] p-5 gap-4">
+    <div className="flex-1 flex flex-col h-full overflow-y-auto bg-[var(--surface)] p-5 gap-4">
 
       {/* ── Top card: status + actions ──────────────────────────────── */}
-      <div className="bg-[#181818] border border-[#2e2e2e] rounded-xl p-4 flex flex-col gap-3 flex-shrink-0 shadow-md">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 flex flex-col gap-3 flex-shrink-0 shadow-md">
 
         {/* Row 1: title + action toolbar */}
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 className="text-title font-bold text-white flex items-center gap-2 flex-shrink-0">
-              <span>⚡</span>
+            <h2 className="text-title font-bold text-[var(--text-strong)] flex items-center gap-2 flex-shrink-0">
+              {isCompleted && !hasError ? <DrawnCheck size={28} /> : <span><Icon n="bolt" /></span>}
               <span>{t.progress.title}</span>
             </h2>
             {progress.stage !== 'idle' && (
               <span title={tr(progress.stageName)} className={`text-caption font-mono font-bold px-2 py-0.5 rounded-md border min-w-0 max-w-[40%] truncate ${
-                hasError     ? 'bg-[#ef4444]/15 text-[#f87171] border-[#ef4444]/40'
-                : isCompleted ? 'bg-[#22c55e]/15 text-[#4ade80] border-[#22c55e]/40'
-                : 'bg-[#0369a1]/15 text-[#38bdf8] border-[#0ea5e9]/30'
+                hasError     ? 'bg-[#ef4444]/15 text-[var(--danger-soft)] border-[#ef4444]/40'
+                : isCompleted ? 'bg-[#22c55e]/15 text-[var(--success-soft)] border-[#22c55e]/40'
+                : 'bg-[#0369a1]/15 text-[var(--accent-text)] border-[#0ea5e9]/30'
               }`}>
                 {tr(progress.stageName)}
               </span>
             )}
-            <p className="text-meta text-[#666666] truncate hidden md:block">{t.progress.subtitle}</p>
+            <p className="text-meta text-[var(--text-muted)] truncate hidden md:block">{t.progress.subtitle}</p>
           </div>
 
           {/* Action toolbar — grouped, separated by dividers */}
@@ -131,7 +133,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                   </button>
                 ) : (
                   <button type="button" onClick={onPause} className={btn.warning}>
-                    <span>⏸</span><span>{t.progress.pauseBtn}</span>
+                    <span><Icon n="pause" /></span><span>{t.progress.pauseBtn}</span>
                   </button>
                 )}
                 <button type="button" onClick={onCancel} className={btn.danger}>
@@ -154,12 +156,12 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             {/* Group C: output actions */}
             {onOpenPluginsTxt && (
               <button type="button" onClick={onOpenPluginsTxt} className={btn.secondary}>
-                <span>📄</span><span>plugins.txt</span>
+                <span><Icon n="file" /></span><span>plugins.txt</span>
               </button>
             )}
             {isCompleted && (
               <button type="button" onClick={onOpenDestFolder} className={btn.primary}>
-                <span>📂</span><span>{t.progress.openInFinder}</span>
+                <span><Icon n="folder" /></span><span>{t.progress.openInFinder}</span>
               </button>
             )}
           </div>
@@ -167,29 +169,29 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
         {/* Row 2: directory reminder */}
         {(downloadsPath || destPath) && (
-          <div className="bg-[#181818] border border-[#2e2e2e] rounded-lg px-3 py-2 flex flex-col md:flex-row md:items-center gap-1.5 text-body font-mono">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-lg px-3 py-2 flex flex-col md:flex-row md:items-center gap-1.5 text-body font-mono">
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
-              <span className="text-[#38bdf8] font-bold flex-shrink-0">📥 DL:</span>
-              <span className="text-[#666666] truncate" title={downloadsPath}>{downloadsPath || '—'}</span>
+              <span className="text-[var(--accent-text)] font-bold flex-shrink-0"><Icon n="download" /> DL:</span>
+              <span className="text-[var(--text-muted)] truncate" title={downloadsPath}>{downloadsPath || '—'}</span>
             </div>
-            <div className="hidden md:block w-px h-3 bg-[#333333] flex-shrink-0 mx-1" />
+            <div className="hidden md:block w-px h-3 bg-[var(--control-hover)] flex-shrink-0 mx-1" />
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
-              <span className="text-[#4ade80] font-bold flex-shrink-0">🚀 RTP:</span>
-              <span className="text-white truncate" title={destPath}>{destPath || '—'}</span>
+              <span className="text-[var(--success-soft)] font-bold flex-shrink-0"><Icon n="rocket" /> RTP:</span>
+              <span className="text-[var(--text-strong)] truncate" title={destPath}>{destPath || '—'}</span>
             </div>
           </div>
         )}
 
         {/* Row 3: error banner */}
         {hasError && (
-          <div className="bg-[#181818] border border-[#ef4444]/50 rounded-xl p-4 flex flex-col gap-3">
+          <div className="bg-[var(--surface)] border border-[#ef4444]/50 rounded-xl p-4 flex flex-col gap-3">
             <div className="flex items-start gap-3">
-              <span className="text-2xl flex-shrink-0">❌</span>
+              <span className="text-2xl flex-shrink-0"><Icon n="cross" /></span>
               <div className="flex-1 min-w-0">
-                <h3 className="text-title font-bold text-[#fecaca]">
+                <h3 className="text-title font-bold text-[var(--danger-soft)]">
                   {ui.interruptedAt} {fmtNum(progress.overallPercent, language, 1)}%
                 </h3>
-                <code className="text-body text-[#fecaca] mt-1.5 block font-mono break-all bg-[#181818] p-2.5 rounded-lg border border-[#ef4444]/30">
+                <code className="text-body text-[var(--danger-soft)] mt-1.5 block font-mono break-all bg-[var(--surface)] p-2.5 rounded-lg border border-[#ef4444]/30">
                   {tr(progress.errorMessage) || tr(progress.currentTask) || ui.diskError}
                 </code>
               </div>
@@ -199,8 +201,8 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 </button>
               )}
             </div>
-            <div className="text-body text-[#fecaca]/80 bg-[#181818] p-2.5 rounded-lg border border-[#ef4444]/20 flex flex-col gap-1">
-              <span className="font-semibold text-white">{ui.commonFixes}</span>
+            <div className="text-body text-[#fecaca]/80 bg-[var(--surface)] p-2.5 rounded-lg border border-[#ef4444]/20 flex flex-col gap-1">
+              <span className="font-semibold text-[var(--text-strong)]">{ui.commonFixes}</span>
               <span>• <strong>{ui.fixVolume}</strong> — {ui.fixVolumeDesc}</span>
               <span>• <strong>{ui.fixNtfs}</strong> — {ui.fixNtfsDesc}</span>
               <span>• <strong>{ui.fixPerms}</strong> — {ui.fixPermsDesc}</span>
@@ -211,20 +213,20 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         {/* Row 4: progress bar */}
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-body">
-            <span title={tr(progress.currentTask)} className={`font-medium truncate min-w-0 max-w-[70%] ${hasError ? 'text-[#f87171]' : 'text-[#aaaaaa]'}`}>
+            <span title={tr(progress.currentTask)} className={`font-medium truncate min-w-0 max-w-[70%] ${hasError ? 'text-[var(--danger-soft)]' : 'text-[var(--text-muted)]'}`}>
               {tr(progress.currentTask) || t.progress.overallProgress}
             </span>
-            <span className={`font-mono font-bold text-title flex-shrink-0 min-w-[5.5rem] text-right tabular-nums ${hasError ? 'text-[#f87171]' : 'text-[#38bdf8]'}`}>
+            <span className={`font-mono font-bold text-title flex-shrink-0 min-w-[5.5rem] text-right tabular-nums ${hasError ? 'text-[var(--danger-soft)]' : 'text-[var(--accent-text)]'}`}>
               {fmtNum(progress.overallPercent, language, 1)}%
             </span>
           </div>
           {/* Overall progress bar */}
-          <div className="w-full h-2.5 bg-[#1e1e1e] rounded-full overflow-hidden border border-[#2e2e2e]">
+          <div className="w-full h-2.5 bg-[var(--surface-raised)] rounded-full overflow-hidden border border-[var(--border)]">
             <div
               className={`h-full transition-[width] duration-500 rounded-full ${
                 hasError ? 'bg-[#ef4444]'
                 : isCompleted ? 'bg-gradient-to-r from-[#22c55e] to-[#22c55e]'
-                : 'bg-gradient-to-r from-[#0369a1] via-[#0369a1] to-[#0369a1]'
+                : 'bg-gradient-to-r from-[var(--accent-fill)] via-[var(--accent-fill)] to-[var(--accent-fill)]'
               }`}
               style={{ width: `${Math.min(100, Math.max(0, progress.overallPercent))}%` }}
             />
@@ -236,20 +238,20 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
               {/* Stage progress bar */}
               {progress.stagePercent > 0 && (
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 h-1 bg-[#1e1e1e] rounded-full overflow-hidden">
+                  <div className="flex-1 h-1 bg-[var(--surface-raised)] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-[#0369a1] to-[#0369a1] rounded-full transition-[width] duration-700"
+                      className="h-full bg-gradient-to-r from-[var(--accent-fill)] to-[var(--accent-fill)] rounded-full transition-[width] duration-700"
                       style={{ width: `${Math.min(100, progress.stagePercent)}%` }}
                     />
                   </div>
-                  <span className="text-caption font-mono text-[#666666] flex-shrink-0 w-10 text-right tabular-nums">
+                  <span className="text-caption font-mono text-[var(--text-muted)] flex-shrink-0 w-10 text-right tabular-nums">
                     {fmtNum(progress.stagePercent, language)}%
                   </span>
                 </div>
               )}
               {/* Animated current activity */}
-              <div className="flex items-center gap-2 text-meta text-[#666666] min-h-[16px]">
-                <span className="inline-block w-2 h-2 rounded-full bg-[#0369a1] flex-shrink-0 animate-pulse" />
+              <div className="flex items-center gap-2 text-meta text-[var(--text-muted)] min-h-[16px]">
+                <span className="inline-block w-2 h-2 rounded-full bg-[var(--accent-fill)] flex-shrink-0 animate-pulse" />
                 <span className="truncate italic">{tr(progress.currentTask) || ui.processing}</span>
               </div>
             </div>
@@ -257,15 +259,15 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </div>
 
         {/* Row 5: stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-1 border-t border-[#2e2e2e]">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-1 border-t border-[var(--border)]">
           {[
-            { label: ui.files, value: `${fmtNum(progress.processedItems, language)} / ${fmtNum(progress.totalItems, language)}`, color: 'text-white' },
-            { label: ui.data, value: `${formatBytes(progress.processedBytes)} / ${formatBytes(progress.totalBytes)}`, color: 'text-[#38bdf8]' },
-            { label: t.progress.speed, value: progress.speedBytesPerSec > 0 ? `${fmtNum(progress.speedBytesPerSec / (1024 * 1024), language, 1)} ${mbps}` : `-- ${mbps}`, color: 'text-[#4ade80]' },
-            { label: t.progress.eta, value: formatSeconds(progress.etaSeconds), color: 'text-[#fbbf24]' },
+            { label: ui.files, value: `${fmtNum(progress.processedItems, language)} / ${fmtNum(progress.totalItems, language)}`, color: 'text-[var(--text-strong)]' },
+            { label: ui.data, value: `${formatBytes(progress.processedBytes)} / ${formatBytes(progress.totalBytes)}`, color: 'text-[var(--accent-text)]' },
+            { label: t.progress.speed, value: progress.speedBytesPerSec > 0 ? `${fmtNum(progress.speedBytesPerSec / (1024 * 1024), language, 1)} ${mbps}` : `-- ${mbps}`, color: 'text-[var(--success-soft)]' },
+            { label: t.progress.eta, value: formatSeconds(progress.etaSeconds), color: 'text-[var(--warning-soft)]' },
           ].map((s) => (
-            <div key={s.label} className="bg-[#181818] px-2.5 py-2 rounded-lg border border-[#2e2e2e] min-w-0">
-              <span className="text-caption text-[#666666] uppercase font-bold block truncate" title={s.label}>{s.label}</span>
+            <div key={s.label} className="bg-[var(--surface)] px-2.5 py-2 rounded-lg border border-[var(--border)] min-w-0">
+              <span className="text-caption text-[var(--text-muted)] uppercase font-bold block truncate" title={s.label}>{s.label}</span>
               <span className={`text-body font-mono font-bold ${s.color} block mt-0.5 truncate tabular-nums`} title={s.value}>{s.value}</span>
             </div>
           ))}
@@ -280,14 +282,14 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       )}
 
       {/* ── Terminal logs ──────────────────────────────────────────── */}
-      <div className="flex-1 bg-[#181818] border border-[#2e2e2e] rounded-xl overflow-hidden flex flex-col shadow-inner min-h-[320px]">
+      <div className="flex-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col shadow-inner min-h-[320px]">
 
         {/* Terminal toolbar */}
-        <div className="min-h-9 px-3 py-1 bg-[#181818] border-b border-[#2e2e2e] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 flex-shrink-0">
-          <div className="flex items-center gap-2 text-[#666666] text-meta min-w-0">
-            <span>💻</span>
-            <span className="font-medium text-[#aaaaaa] truncate">{t.progress.terminalLogs}</span>
-            <span className="px-1.5 py-0.5 rounded bg-[#222222] text-caption tabular-nums">{fmtNum(logs.length, language)}</span>
+        <div className="min-h-9 px-3 py-1 bg-[var(--surface)] border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 flex-shrink-0">
+          <div className="flex items-center gap-2 text-[var(--text-muted)] text-meta min-w-0">
+            <span><Icon n="file" /></span>
+            <span className="font-medium text-[var(--text-muted)] truncate">{t.progress.terminalLogs}</span>
+            <span className="px-1.5 py-0.5 rounded bg-[var(--surface-raised)] text-caption tabular-nums">{fmtNum(logs.length, language)}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -299,7 +301,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                   type="button"
                   onClick={() => setLogFilter(k)}
                   className={`px-2 py-0.5 rounded text-caption font-medium transition-colors cursor-pointer ${
-                    logFilter === k ? `font-bold` : 'text-[#666666] hover:text-[#aaaaaa]'
+                    logFilter === k ? `font-bold` : 'text-[var(--text-muted)] hover:text-[var(--text-muted)]'
                   }`}
                   style={logFilter === k ? { color: c } : {}}
                 >
@@ -308,55 +310,55 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
               ))}
             </div>
 
-            <div className="w-px h-4 bg-[#333333]" />
+            <div className="w-px h-4 bg-[var(--control-hover)]" />
 
-            <label className="flex items-center gap-1 text-caption text-[#666666] cursor-pointer select-none">
+            <label className="flex items-center gap-1 text-caption text-[var(--text-muted)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={autoScroll}
                 onChange={(e) => setAutoScroll(e.target.checked)}
-                className="rounded border-[#333333]"
+                className="rounded border-[var(--border-strong)]"
               />
               <span>{t.progress.autoScroll}</span>
             </label>
 
-            <div className="w-px h-4 bg-[#333333]" />
+            <div className="w-px h-4 bg-[var(--control-hover)]" />
 
-            <button type="button" onClick={handleCopyLogs} className="text-caption text-[#666666] hover:text-[#aaaaaa] cursor-pointer">
+            <button type="button" onClick={handleCopyLogs} className="text-caption text-[var(--text-muted)] hover:text-[var(--text-muted)] cursor-pointer">
               {copied ? ui.copied : t.progress.copyLogs}
             </button>
-            <button type="button" onClick={onClearLogs} className="text-caption text-[#666666] hover:text-[#f87171] cursor-pointer">
+            <button type="button" onClick={onClearLogs} className="text-caption text-[var(--text-muted)] hover:text-[var(--danger-soft)] cursor-pointer">
               {t.progress.clearLogs}
             </button>
           </div>
         </div>
 
         {/* Terminal body */}
-        <div ref={terminalRef} className="flex-1 p-3 overflow-y-auto font-mono text-body space-y-0.5 bg-[#181818]">
+        <div ref={terminalRef} className="flex-1 p-3 overflow-y-auto font-mono text-body space-y-0.5 bg-[var(--surface)]">
           {filteredLogs.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center gap-2 text-[#666666] text-body text-center">
+            <div className="h-full flex flex-col items-center justify-center gap-2 text-[var(--text-muted)] text-body text-center">
               {logs.length === 0 ? ui.waitingOps : (
                 <>
                   <span>{ui.noLogs}</span>
-                  <button type="button" onClick={() => setLogFilter('all')} className="text-[#38bdf8] hover:text-white cursor-pointer">{ui.all}</button>
+                  <button type="button" onClick={() => setLogFilter('all')} className="text-[var(--accent-text)] hover:text-[var(--text-strong)] cursor-pointer">{ui.all}</button>
                 </>
               )}
             </div>
           ) : (
             [...filteredLogs].reverse().map((log) => {
               const style: Record<string, { line: string; tag: string }> = {
-                success: { line: 'text-[#4ade80]', tag: 'text-[#4ade80] font-bold' },
-                warn:    { line: 'text-[#fbbf24]', tag: 'text-[#fbbf24] font-bold' },
-                error:   { line: 'text-[#f87171]', tag: 'text-[#f87171] font-bold' },
-                info:    { line: 'text-[#38bdf8]', tag: 'text-[#38bdf8]' },
-                debug:   { line: 'text-[#666666]', tag: 'text-[#666666]' },
+                success: { line: 'text-[var(--success-soft)]', tag: 'text-[var(--success-soft)] font-bold' },
+                warn:    { line: 'text-[var(--warning-soft)]', tag: 'text-[var(--warning-soft)] font-bold' },
+                error:   { line: 'text-[var(--danger-soft)]', tag: 'text-[var(--danger-soft)] font-bold' },
+                info:    { line: 'text-[var(--accent-text)]', tag: 'text-[var(--accent-text)]' },
+                debug:   { line: 'text-[var(--text-muted)]', tag: 'text-[var(--text-muted)]' },
               };
-              const s = style[log.level] || { line: 'text-[#dddddd]', tag: 'text-[#666666]' };
+              const s = style[log.level] || { line: 'text-[var(--text)]', tag: 'text-[var(--text-muted)]' };
               return (
                 <div key={log.id} className="flex items-start gap-2 px-1 py-px rounded leading-relaxed">
-                  <span className="text-[#1e1e1e] select-none whitespace-nowrap text-caption flex-shrink-0">{log.timestamp}</span>
-                  <span className={`text-caption uppercase select-none w-[52px] flex-shrink-0 ${s.tag}`}>[{log.level}]</span>
-                  <span className={`flex-1 min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap ${s.line}`}>{tr(log.message)}</span>
+                  <span className="text-[var(--text-subtle)] select-none whitespace-nowrap text-caption flex-shrink-0">{log.timestamp}</span>
+                  <span className={`text-caption font-mono uppercase select-none w-[10ch] flex-shrink-0 whitespace-nowrap ${s.tag}`}>[{log.level}]</span>
+                  <span className={`flex-1 min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap ${s.line}`}>{richLine(tr(log.message))}</span>
                 </div>
               );
             })

@@ -174,7 +174,7 @@ function useMabbajackState() {
 
     // Step 1: local Express server (fast, pre-classified, cached)
     try {
-      const res = await fetchWithTimeout(`${getApiBaseUrl()}/api/modlists`, 4000);
+      const res = await fetchWithTimeout(`${getApiBaseUrl()}/api/modlists`, 25000);
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 20) {
@@ -251,7 +251,7 @@ function useMabbajackState() {
           const acc: NexusAccount = await res.json();
           setNexusAccount(acc);
           if (acc.valid) {
-            addLog('success', `Compte Nexus vérifié : ${acc.name} (${acc.isPremium ? 'Premium ⭐' : 'Standard'})`);
+            addLog('success', `Compte Nexus vérifié : ${acc.name} (${acc.isPremium ? 'Premium' : 'Standard'})`);
           } else if (acc.offline) {
             addLog('warn', 'Nexus injoignable : clé non vérifiée.');
           } else {
@@ -476,7 +476,11 @@ function useMabbajackState() {
       if (gf && gf.total > 0 && gf.found > 0) {
         addLog('success', `🎮 ${gf.found}/${gf.total} fichiers originaux du jeu identifiés dans ${gf.dirs.join(', ')} — copiés tels quels, sans décompression.`);
       }
-      const missingGame = data.archives.filter((a: ModlistArchive) => a.status !== 'ready' && a.sourceKind === 'game');
+      const otherVersion = data.archives.filter((a: ModlistArchive & { otherVersion?: boolean }) => a.otherVersion);
+      if (otherVersion.length > 0) {
+        addLog('warn', `⚠ ${otherVersion.length} fichier(s) du jeu présent(s) mais d'une autre version que celle de la liste : ${otherVersion.map((a: ModlistArchive) => a.Name).join(', ')}`);
+      }
+      const missingGame = data.archives.filter((a: ModlistArchive & { otherVersion?: boolean }) => a.status !== 'ready' && a.sourceKind === 'game' && !a.otherVersion);
       if (missingGame.length > 0) {
         addLog('warn', `⚠ ${missingGame.length} fichier(s) original(aux) du jeu introuvable(s) : ${missingGame.map((a: ModlistArchive) => a.Name).join(', ')}`);
         addLog('warn', `  → Renseignez « Dossier du jeu Skyrim » (dossier contenant Data/).`);

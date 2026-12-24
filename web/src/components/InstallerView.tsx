@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Icon } from './Icon';
 import { useI18n } from '../locales';
 import { fmtBytes, fmtNum } from '../locales/uiScreens';
 import { fillText } from '../locales/plural.ts';
@@ -38,18 +39,18 @@ interface InstallerViewProps {
 function getEditionInfo(gameType: string, skyrimVersion?: string) {
   // skyrimVersion (from catalog multi-signal heuristic) takes priority
   const sv = (skyrimVersion || '').toLowerCase();
-  if (sv === 'vr')  return { edition: 'VR', label: 'Skyrim VR',                    version: '1.4.x',  color: '#0ea5e9', bg: 'rgba(14,165,233,0.08)', border: 'rgba(14,165,233,0.25)' };
-  if (sv === 'ae')  return { edition: 'AE', label: 'Skyrim Anniversary Edition',    version: '1.6.x',  color: '#f59e0b', bg: 'rgba(245,158,11,0.08)',  border: 'rgba(245,158,11,0.25)'  };
-  if (sv === 'se')  return { edition: 'SE', label: 'Skyrim Special Edition',         version: '1.5.97', color: '#38bdf8', bg: 'rgba(56,189,248,0.07)',  border: 'rgba(56,189,248,0.22)'  };
+  if (sv === 'vr')  return { edition: 'VR', label: 'Skyrim VR',                    version: '1.4.x',  color: 'var(--accent-text)', bg: 'rgba(14,165,233,0.08)', border: 'rgba(14,165,233,0.25)' };
+  if (sv === 'ae')  return { edition: 'AE', label: 'Skyrim Anniversary Edition',    version: '1.6.x',  color: 'var(--warning-soft)', bg: 'rgba(245,158,11,0.08)',  border: 'rgba(245,158,11,0.25)'  };
+  if (sv === 'se')  return { edition: 'SE', label: 'Skyrim Special Edition',         version: '1.5.97', color: 'var(--accent-text)', bg: 'rgba(56,189,248,0.07)',  border: 'rgba(56,189,248,0.22)'  };
 
   // Fallback: parse gameType string (for .wabbajack files loaded from disk)
   const g = (gameType || '').toLowerCase();
-  if (g.includes('vr'))          return { edition: 'VR', label: 'Skyrim VR',                    version: '1.4.x',  color: '#0ea5e9', bg: 'rgba(14,165,233,0.08)', border: 'rgba(14,165,233,0.25)' };
+  if (g.includes('vr'))          return { edition: 'VR', label: 'Skyrim VR',                    version: '1.4.x',  color: 'var(--accent-text)', bg: 'rgba(14,165,233,0.08)', border: 'rgba(14,165,233,0.25)' };
   if (g.includes('anniversary') || g === 'skyrimae')
-    return { edition: 'AE',      label: 'Skyrim Anniversary Edition',    version: '1.6.x',  color: '#f59e0b', bg: 'rgba(245,158,11,0.08)',  border: 'rgba(245,158,11,0.25)'  };
+    return { edition: 'AE',      label: 'Skyrim Anniversary Edition',    version: '1.6.x',  color: 'var(--warning-soft)', bg: 'rgba(245,158,11,0.08)',  border: 'rgba(245,158,11,0.25)'  };
   if (g.includes('special') || g.includes('se'))
-    return { edition: 'SE',      label: 'Skyrim Special Edition',         version: '1.5.97', color: '#38bdf8', bg: 'rgba(56,189,248,0.07)',  border: 'rgba(56,189,248,0.22)'  };
-  return   { edition: '?',       label: 'Skyrim SE / AE',                  version: '?',      color: '#aaaaaa', bg: 'rgba(161,161,170,0.06)', border: 'rgba(161,161,170,0.18)' };
+    return { edition: 'SE',      label: 'Skyrim Special Edition',         version: '1.5.97', color: 'var(--accent-text)', bg: 'rgba(56,189,248,0.07)',  border: 'rgba(56,189,248,0.22)'  };
+  return   { edition: '?',       label: 'Skyrim SE / AE',                  version: '?',      color: 'var(--text-muted)', bg: 'rgba(161,161,170,0.06)', border: 'rgba(161,161,170,0.18)' };
 }
 
 /** Version exacte exigée par le manifeste (GameVersion des fichiers originaux du jeu), ex. « 1.6.1170 » */
@@ -149,21 +150,21 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="flex-1 overflow-y-auto p-6 bg-[#181818] flex flex-col items-center select-text">
+    <div className="flex-1 overflow-y-auto p-6 bg-[var(--surface)] flex flex-col items-center select-text">
       <div className="max-w-2xl w-full flex flex-col gap-4">
 
         {/* ── PAGE HEADER ─────────────────────────────────────────── */}
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#2e2e2e]">
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
           <div className="min-w-0">
-            <h2 className="text-heading font-bold text-white flex items-center gap-2">
-              <span>⚡</span>
+            <h2 className="text-heading font-bold text-[var(--text-strong)] flex items-center gap-2">
+              <span><Icon n="bolt" /></span>
               <span>{ui.title}</span>
             </h2>
-            <p className="text-meta text-[#666666] mt-0.5">{ui.subtitle}</p>
+            <p className="text-meta text-[var(--text-muted)] mt-0.5">{ui.subtitle}</p>
           </div>
           {parsedFile && (
             <button type="button" onClick={onOpenPluginsTxt} className={`${btn.secondary} shrink-0`}>
-              <span>📄</span><span>{t.installer.exportPluginsTxt}</span>
+              <span><Icon n="file" /></span><span>{t.installer.exportPluginsTxt}</span>
             </button>
           )}
         </div>
@@ -171,7 +172,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
         {/* ── CARD 1: Modlist ──────────────────────────────────────── */}
         <div className={card}>
           <div className="flex items-center justify-between gap-x-2 gap-y-1 flex-wrap">
-            <span className={`${sectionLabel} min-w-0`}><span>📋</span><span>{ui.modlistLoaded}</span></span>
+            <span className={`${sectionLabel} min-w-0`}><span><Icon n="clipboard" /></span><span>{ui.modlistLoaded}</span></span>
             {parsedFile && <span className={`${badge.blue} shrink-0 tabular-nums`}>{fillText(ui.archivesN, { n: parsedFile.numberOfArchives ?? 0 }, language)} · {fmtBytes(parsedFile.totalArchiveSize, language)}</span>}
           </div>
 
@@ -186,17 +187,17 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               gap: 10,
               alignItems: 'flex-start',
             }}>
-              <span style={{ fontSize: 20, lineHeight: 1, flexShrink: 0 }}>🚫</span>
+              <span style={{ fontSize: 20, lineHeight: 1, flexShrink: 0 }}><Icon n="ban" /></span>
               <div>
-                <p style={{ color: '#f87171', fontWeight: 700, fontSize: 'calc(12px * var(--text-scale))', marginBottom: 4 }}>
+                <p style={{ color: 'var(--danger-soft)', fontWeight: 700, fontSize: 'calc(12px * var(--text-scale))', marginBottom: 4 }}>
                   {ui.previewTitle}
                 </p>
-                <p style={{ color: '#fecaca', fontSize: 'calc(11px * var(--text-scale))', lineHeight: 1.5 }}>
+                <p style={{ color: 'var(--danger-soft)', fontSize: 'calc(11px * var(--text-scale))', lineHeight: 1.5 }}>
                   {ui.previewBody1} {ui.previewBody2}
                 </p>
-                <p style={{ color: '#fecaca', fontSize: 'calc(11px * var(--text-scale))', marginTop: 6 }}>
+                <p style={{ color: 'var(--danger-soft)', fontSize: 'calc(11px * var(--text-scale))', marginTop: 6 }}>
                   {ui.previewBody3} <strong>{ui.previewOpenBtn}</strong>{' '}
-                  (<a href="https://www.wabbajack.org" target="_blank" rel="noreferrer" style={{ color: '#0ea5e9', textDecoration: 'underline' }}>wabbajack.org</a>)
+                  (<a href="https://www.wabbajack.org" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-text)', textDecoration: 'underline' }}>wabbajack.org</a>)
                 </p>
               </div>
             </div>
@@ -204,10 +205,10 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
 
           {parsedFile ? (
             <>
-              <div className="bg-[#1a1a1a] px-3 py-2.5 rounded-lg border border-[#2e2e2e] flex items-center justify-between gap-3">
+              <div className="bg-[var(--bg-sunken)] px-3 py-2.5 rounded-lg border border-[var(--border)] flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="text-title font-bold text-white block truncate" title={parsedFile.name}>{parsedFile.name}</span>
-                  <span className="text-meta text-[#666666] block truncate" title={`${parsedFile.author} · v${parsedFile.version || '1.0'}`}>{parsedFile.author ? `${ui.by} ${parsedFile.author} · ` : ''}v{parsedFile.version || '1.0'}</span>
+                  <span className="text-title font-bold text-[var(--text-strong)] block truncate" title={parsedFile.name}>{parsedFile.name}</span>
+                  <span className="text-meta text-[var(--text-muted)] block truncate" title={`${parsedFile.author} · v${parsedFile.version || '1.0'}`}>{parsedFile.author ? `${ui.by} ${parsedFile.author} · ` : ''}v{parsedFile.version || '1.0'}</span>
                 </div>
                 <span className={`${badge.green} shrink-0`}>{ui.loaded}</span>
               </div>
@@ -216,8 +217,8 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               {editionInfo && (
                 <div style={{ padding: '8px 12px', background: editionInfo.bg, border: `1px solid ${editionInfo.border}`, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <div style={{ minWidth: 0 }}>
-                    <span style={{ fontSize: 'calc(12px * var(--text-scale))', fontWeight: 700, color: editionInfo.color }}>🎮 {editionInfo.label}</span>
-                    <span style={{ display: 'block', fontSize: 'calc(11px * var(--text-scale))', color: '#707070', marginTop: 2 }}>
+                    <span style={{ fontSize: 'calc(12px * var(--text-scale))', fontWeight: 700, color: editionInfo.color }}><Icon n="game" /> {editionInfo.label}</span>
+                    <span style={{ display: 'block', fontSize: 'calc(11px * var(--text-scale))', color: 'var(--text-muted)', marginTop: 2 }}>
                       {ui.requiredVersion} <strong style={{ color: editionInfo.color }}>{editionInfo.version}</strong>
                     </span>
                   </div>
@@ -228,7 +229,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               )}
             </>
           ) : (
-            <div className="bg-[#181818] border border-[#f59e0b] px-3 py-2.5 rounded-lg text-body text-[#fbbf24]">
+            <div className="bg-[var(--surface)] border border-[#f59e0b] px-3 py-2.5 rounded-lg text-body text-[var(--warning-soft)]">
               {ui.noModlist}
             </div>
           )}
@@ -243,15 +244,15 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
         {/* ── CARD 3: DOWNLOADS ───────────────────────────────────── */}
         <div className={card}>
           <div className="flex items-center justify-between gap-2">
-            <span className={`${sectionLabel} min-w-0`}><span>📥</span><span>{ui.downloadsTitle}</span></span>
+            <span className={`${sectionLabel} min-w-0`}><span><Icon n="download" /></span><span>{ui.downloadsTitle}</span></span>
             {parsedFile && (
               <button type="button" onClick={onScanDownloads} disabled={isScanning} className={`${btn.ghost} shrink-0`}>
-                <span>{isScanning ? '⏳' : '🔄'}</span>
+                <span><Icon n={isScanning ? "clock" : "refresh"} /></span>
                 <span>{t.installer.scanDownloads}</span>
               </button>
             )}
           </div>
-          <p className="text-meta text-[#666666] -mt-1">{ui.downloadsHint}</p>
+          <p className="text-meta text-[var(--text-muted)] -mt-1">{ui.downloadsHint}</p>
           <FieldRow
             label=""
             value={downloadsPath}
@@ -264,9 +265,9 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
           />
 
           {parsedFile && (
-            <div className="flex items-center justify-between gap-x-3 gap-y-2 flex-wrap bg-[#1a1a1a] border border-[#2e2e2e] px-3 py-2 rounded-lg text-body">
-              <span className="text-[#666666] min-w-0 tabular-nums">
-                {ui.cache} <strong className="text-white">{fmtNum(readyArchives, language)}</strong> / {fillText(`{n} ${ui.archivesReady}`, { n: totalArchives }, language)}
+            <div className="flex items-center justify-between gap-x-3 gap-y-2 flex-wrap bg-[var(--bg-sunken)] border border-[var(--border)] px-3 py-2 rounded-lg text-body">
+              <span className="text-[var(--text-muted)] min-w-0 tabular-nums">
+                {ui.cache} <strong className="text-[var(--text-strong)]">{fmtNum(readyArchives, language)}</strong> / {fillText(`{n} ${ui.archivesReady}`, { n: totalArchives }, language)}
               </span>
               {missingArchives > 0 ? (
                 <button type="button" onClick={onOpenManualDownloads} className={`${btn.warning} shrink-0 tabular-nums`}>
@@ -281,11 +282,11 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
 
         {/* ── CARD 4: READY TO PLAY ────────────────────────────────── */}
         <div className={card}>
-          <div className="flex items-center justify-between gap-2">
-            <span className={`${sectionLabel} min-w-0`}><span>🚀</span><span>{ui.destTitle}</span></span>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className={`${sectionLabel} min-w-0`}><span><Icon n="rocket" /></span><span>{ui.destTitle}</span></span>
             <span className={`${badge.blue} shrink-0`}>{ui.destBadge}</span>
           </div>
-          <p className="text-meta text-[#666666] -mt-1">{ui.destHint}</p>
+          <p className="text-meta text-[var(--text-muted)] -mt-1">{ui.destHint}</p>
           <FieldRow
             label=""
             value={destPath}
@@ -300,8 +301,8 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
 
         {/* ── CARD 5: Dossier du jeu (fichiers originaux GameFileSource) ──── */}
         <div className={card}>
-          <span className={sectionLabel}><span>🎮</span><span>{t.installer.gameFolderTitle}</span></span>
-          <p className="text-meta text-[#666666] -mt-1">{t.installer.gameFolderHint}</p>
+          <span className={sectionLabel}><span><Icon n="game" /></span><span>{t.installer.gameFolderTitle}</span></span>
+          <p className="text-meta text-[var(--text-muted)] -mt-1">{t.installer.gameFolderHint}</p>
           <FieldRow
             label=""
             value={gamePath}
@@ -314,11 +315,11 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
           />
           {gameArchives.length > 0 && (
             missingGameArchives.length > 0 ? (
-              <div className="bg-[#181818] border border-[#f59e0b] px-3 py-2.5 rounded-lg text-body text-[#fbbf24] flex flex-col gap-1">
-                <span className="font-semibold tabular-nums">⚠ {fillText(t.installer.gameFilesMissing, { n: missingGameArchives.length }, language)}</span>
+              <div className="bg-[var(--surface)] border border-[#f59e0b] px-3 py-2.5 rounded-lg text-body text-[var(--warning-soft)] flex flex-col gap-1">
+                <span className="font-semibold tabular-nums"><Icon n="alert" /> {fillText(t.installer.gameFilesMissing, { n: missingGameArchives.length }, language)}</span>
                 <div className="flex flex-col gap-1 max-h-48 overflow-y-auto">
                   {missingGameArchives.map((a) => (
-                    <code key={a.Hash || a.Name} className="font-mono text-caption text-[#fbbf24] [overflow-wrap:anywhere]">{a.expectedPath || a.Name}</code>
+                    <code key={a.Hash || a.Name} className="font-mono text-caption text-[var(--warning-soft)] [overflow-wrap:anywhere]">{a.expectedPath || a.Name}</code>
                   ))}
                 </div>
               </div>
@@ -333,9 +334,9 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
 
         {/* ── CARD 5: Clé API Nexus ────────────────────────────────── */}
         <div className={card}>
-          <p className="text-meta text-[#666666]">
-            <span className="text-[#fbbf24]">{ui.nexusInfoPremium}</span>{' '}
-            <span className="text-white">{ui.nexusInfoStandard}</span>
+          <p className="text-meta text-[var(--text-muted)]">
+            <span className="text-[var(--warning-soft)]">{ui.nexusInfoPremium}</span>{' '}
+            <span className="text-[var(--text-strong)]">{ui.nexusInfoStandard}</span>
           </p>
           <ApiKeyRow
             value={apiKeyInput}
@@ -356,7 +357,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
             message={keyMsg}
             status={nexusAccount?.valid ? (
               <span className={nexusAccount.isPremium ? badge.purple : badge.blue}>
-                {nexusAccount.isPremium ? '⭐ Premium' : 'Standard'}
+                {nexusAccount.isPremium ? 'Premium' : 'Standard'}
               </span>
             ) : undefined}
           />
@@ -373,8 +374,8 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               padding: '12px 16px',
               textAlign: 'center',
             }}>
-              <p style={{ color: '#f87171', fontWeight: 700, fontSize: 'calc(12px * var(--text-scale))', marginBottom: 4 }}>{ui.blockedTitle}</p>
-              <p style={{ color: '#fecaca', fontSize: 'calc(11px * var(--text-scale))' }}>{ui.blockedBody}</p>
+              <p style={{ color: 'var(--danger-soft)', fontWeight: 700, fontSize: 'calc(12px * var(--text-scale))', marginBottom: 4 }}>{ui.blockedTitle}</p>
+              <p style={{ color: 'var(--danger-soft)', fontSize: 'calc(11px * var(--text-scale))' }}>{ui.blockedBody}</p>
             </div>
           ) : (
             <button
@@ -383,13 +384,13 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               disabled={!parsedFile || !destPath}
               className={parsedFile && destPath ? btnFull.primary : btnFull.disabled}
             >
-              <span>⚡</span>
+              <span><Icon n="bolt" /></span>
               <span>{ui.launch}</span>
             </button>
           )}
 
 
-          <p className="text-caption text-[#666666] text-center">
+          <p className="text-caption text-[var(--text-muted)] text-center">
             {ui.footer}
           </p>
         </div>

@@ -6,6 +6,7 @@ import { MabbajackProvider } from './state/mabbajack';
 import { I18nProvider } from './locales';
 import { COMMON_UI, storedLanguage } from './locales/uiScreens';
 import './index.css';
+import './fx.css';
 import { installGlobalLogCapture, sendClientLog } from './services/clientLog';
 import { startBrandHighlight } from './socle/brand_highlight.js';
 

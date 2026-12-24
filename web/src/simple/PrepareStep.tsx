@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { richLine } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { useI18n } from '../locales';
 import { fmtBytes } from '../locales/uiScreens';
 import { INSTALLER_UI } from '../locales/uiExtra';
@@ -85,26 +87,26 @@ export const PrepareStep: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       <div className="max-w-2xl mx-auto flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-display font-bold text-white">{ui.prepareTitle}</h2>
-            <p className="text-body-lg text-[#aaaaaa] mt-1 [overflow-wrap:anywhere]">
-              <span className="text-white font-semibold">{parsedFile.name}</span>
+            <h2 className="text-display font-bold text-[var(--text-strong)]">{ui.prepareTitle}</h2>
+            <p className="text-body-lg text-[var(--text-muted)] mt-1 [overflow-wrap:anywhere]">
+              <span className="text-[var(--text-strong)] font-semibold">{parsedFile.name}</span>
               {parsedFile.author ? ` · ${ui.by} ${parsedFile.author}` : ''}{parsedFile.version ? ` · v${parsedFile.version}` : ''}
             </p>
           </div>
           <button type="button" className={`${btn.ghost} shrink-0`} onClick={onBack}>← {ui.changeModlist}</button>
         </div>
 
-        {isDemo && <div className={`${card} border-[#ef4444]/40 text-[#f87171] text-body`}>{ui.preview}</div>}
+        {isDemo && <div className={`${card} border-[#ef4444]/40 text-[var(--danger-soft)] text-body`}>{ui.preview}</div>}
 
         {/* Jeu */}
         <div className={card}>
-          <span className={sectionLabel}><span>🎮</span><span>{ui.yourGame}</span></span>
+          <span className={sectionLabel}><span><Icon n="game" /></span><span>{ui.yourGame}</span></span>
           {game.found
-            ? <p className="text-body text-[#4ade80]">✓ {fillText(ui.gameDetected, { edition: game.edition }, language)}</p>
-            : game.loaded && <p className="text-body text-[#fbbf24]">{gamePath.trim() ? ui.gameFolderInvalid : ui.gameNotFound}</p>}
-          {mismatch && <p className="text-body text-[#fbbf24]">⚠ {fillText(ui.gameMismatch, { need: need!, have: game.edition }, language)}</p>}
+            ? <p className="text-body text-[var(--success-soft)]"><Icon n="check" /> {fillText(ui.gameDetected, { edition: game.edition }, language)}</p>
+            : game.loaded && <p className="text-body text-[var(--warning-soft)]">{gamePath.trim() ? ui.gameFolderInvalid : ui.gameNotFound}</p>}
+          {mismatch && <p className="text-body text-[var(--warning-soft)]"><Icon n="alert" /> {fillText(ui.gameMismatch, { need: need!, have: game.edition }, language)}</p>}
           {(!game.found || !game.auto) && game.loaded && (
-            <FieldRow label={ui.gameFolder} icon="📂" value={gamePath} onChange={m.setGamePath}
+            <FieldRow label={ui.gameFolder} icon={<Icon n="folder" />} value={gamePath} onChange={m.setGamePath}
               onPaste={() => paste(m.setGamePath)} onBrowse={() => pick(ui.gameFolder, gamePath, m.setGamePath)}
               isBrowsing={browsing === ui.gameFolder} placeholder="…/Skyrim Special Edition" />
           )}
@@ -112,18 +114,18 @@ export const PrepareStep: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
         {/* Dossiers */}
         <div className={card}>
-          <FieldRow label={ui.downloadsFolder} icon="📥" value={downloadsPath} onChange={m.setDownloadsPath}
+          <FieldRow label={ui.downloadsFolder} icon={<Icon n="download" />} value={downloadsPath} onChange={m.setDownloadsPath}
             onPaste={() => paste(m.setDownloadsPath)} onBrowse={() => pick(ui.downloadsFolder, downloadsPath, m.setDownloadsPath)}
             isBrowsing={browsing === ui.downloadsFolder} placeholder="/Volumes/Disque/DOWNLOADS" />
-          <p className="text-meta text-[#8f8f8f] -mt-1">{ui.downloadsHint}</p>
-          <FieldRow label={ui.destFolder} icon="🚀" value={destPath} onChange={m.setDestPath}
+          <p className="text-meta text-[var(--text-muted)] -mt-1">{ui.downloadsHint}</p>
+          <FieldRow label={ui.destFolder} icon={<Icon n="rocket" />} value={destPath} onChange={m.setDestPath}
             onPaste={() => paste(m.setDestPath)} onBrowse={() => pick(ui.destFolder, destPath, m.setDestPath)}
             isBrowsing={browsing === ui.destFolder} placeholder="/Volumes/Disque/READY_TO_PLAY" />
-          <p className="text-meta text-[#8f8f8f] -mt-1">{ui.destHint}</p>
+          <p className="text-meta text-[var(--text-muted)] -mt-1">{ui.destHint}</p>
           {needed > 0 && (
-            <p className={`text-body ${low ? 'text-[#fbbf24]' : 'text-[#aaaaaa]'}`}>
+            <p className={`text-body ${low ? 'text-[var(--warning-soft)]' : 'text-[var(--text-muted)]'}`}>
               {low
-                ? `⚠ ${fillText(ui.diskLow, { need: fmtBytes(needed, language, 'gb'), free: fmtBytes(freeSize ?? 0, language, 'gb') }, language)}`
+                ? richLine(`⚠ ${fillText(ui.diskLow, { need: fmtBytes(needed, language, 'gb'), free: fmtBytes(freeSize ?? 0, language, 'gb') }, language)}`)
                 : fillText(ui.diskNeed, { size: fmtBytes(needed, language, 'gb') }, language) + (freeSize !== null ? ` ${fillText(ui.diskFree, { size: fmtBytes(freeSize, language, 'gb') }, language)}` : '')}
             </p>
           )}
@@ -131,12 +133,12 @@ export const PrepareStep: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
         {/* Nexus */}
         <div className={card}>
-          <span className={sectionLabel}><span>🛡️</span><span>{ui.nexusTitle}</span></span>
+          <span className={sectionLabel}><span><Icon n="shield" /></span><span>{ui.nexusTitle}</span></span>
           {nexusAccount?.valid ? (
-            <p className="text-body text-[#4ade80] [overflow-wrap:anywhere]">✓ {nexusAccount.name} — {nexusAccount.isPremium ? ui.nexusPremium : ui.nexusFree}</p>
+            <p className="text-body text-[var(--success-soft)] [overflow-wrap:anywhere]"><Icon n="check" /> {nexusAccount.name} — {nexusAccount.isPremium ? ui.nexusPremium : ui.nexusFree}</p>
           ) : (
             <>
-              <p className="text-body text-[#aaaaaa]">{ui.nexusNoKey}</p>
+              <p className="text-body text-[var(--text-muted)]">{ui.nexusNoKey}</p>
               <ApiKeyRow value={keyInput} onChange={setKeyInput}
                 onPaste={async () => { const t = (await getNativeClipboard())?.trim(); if (t) { setKeyInput(t); setKeyMsg(inst.keyPasted); } }}
                 onVerify={verifyKey} showKey={showKey} onToggleShow={() => setShowKey(!showKey)} isVerifying={verifying} message={keyMsg} />
@@ -150,7 +152,7 @@ export const PrepareStep: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         {/* Mods optionnels */}
         {!isDemo && (
           <details className={`${card} group`}>
-            <summary className="cursor-pointer select-none text-body font-semibold text-white">{ui.customize}</summary>
+            <summary className="cursor-pointer select-none text-body font-semibold text-[var(--text-strong)]">{ui.customize}</summary>
             <div className="pt-3">
               <OptionalModsCard filePath={parsedFile.localFilePath} destPath={destPath} value={m.installOptions} onChange={m.setInstallOptions} />
             </div>
@@ -158,8 +160,8 @@ export const PrepareStep: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-3 pt-2 pb-6">
-          {!ready && !isDemo && <span className="text-meta text-[#8f8f8f] min-w-0">{ui.startHint}</span>}
-          <button type="button" disabled={!ready} onClick={m.startInstall} className={ready ? btn.primary : btn.disabled}>🚀 {ui.start}</button>
+          {!ready && !isDemo && <span className="text-meta text-[var(--text-muted)] min-w-0">{ui.startHint}</span>}
+          <button type="button" disabled={!ready} onClick={m.startInstall} className={ready ? btn.primary : btn.disabled}><Icon n="rocket" /> {ui.start}</button>
         </div>
       </div>
     </div>

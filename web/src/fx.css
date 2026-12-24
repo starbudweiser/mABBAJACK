@@ -1,0 +1,47 @@
+/* Effets repris de sHADEX : grain-mat, halo-champ, squelette-souffle, coche-dessinee, zone-de-depot. */
+
+/* grain-mat : immobile, jamais en clair (texture posée par state/look.ts) */
+[data-theme="dark"] .fx-grain { background-image: var(--fx-grain, none); background-size: 180px 180px; }
+
+/* halo-champ : lueur douce autour du champ qui reçoit la saisie */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select, .fx-halo { transition: box-shadow .35s ease; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.fx-nu):focus, textarea:focus, select:focus, .fx-halo:focus-within {
+  outline: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--focus-ring) 80%, transparent), 0 0 22px 2px color-mix(in srgb, var(--focus-ring) 45%, transparent);
+}
+
+/* squelette-souffle : la forme du contenu respire pendant le chargement */
+.fx-os { background: var(--control); border-radius: 8px; animation: fx-souffle 1.9s ease-in-out infinite; }
+.fx-pret { animation: fx-pret .5s cubic-bezier(.2,.9,.25,1) backwards; }
+@keyframes fx-souffle { 50% { opacity: .45; } }
+@keyframes fx-pret { from { opacity: 0; transform: translateY(4px); } }
+
+/* coche-dessinee : cercle puis coche, une seule fois */
+.fx-coche { fill: none; stroke: var(--success); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.fx-coche .rond { opacity: .45; stroke-dasharray: 1 2; animation: fx-trait .42s cubic-bezier(.45,.05,.25,1) backwards; }
+.fx-coche .trait { stroke-dasharray: 1 2; animation: fx-trait .42s cubic-bezier(.5,0,.2,1) .23s backwards; }
+@keyframes fx-trait { from { stroke-dashoffset: 1; opacity: 0; } 8% { opacity: 1; } to { stroke-dashoffset: 0; } }
+
+/* zone-de-depot : la cible s'éveille quand le fichier arrive, puis l'accueille */
+.fx-depot { animation: fx-eveil .25s cubic-bezier(.2,.8,.2,1); }
+.fx-depot .fleche { animation: fx-fleche .35s cubic-bezier(.2,.8,.2,1) forwards; }
+.fx-depot .recu { animation: fx-recu .4s cubic-bezier(.2,.8,.2,1) backwards; }
+@keyframes fx-eveil { from { transform: scale(.96); opacity: 0; } }
+@keyframes fx-fleche { to { transform: translateY(-5px); } }
+@keyframes fx-recu { from { opacity: 0; transform: translateY(-10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-os, .fx-pret, .fx-coche *, .fx-depot, .fx-depot * { animation: none !important; }
+  input, textarea, select, .fx-halo { transition: none !important; }
+}
+
+/* focus-contextuel (sHADEX) : les cartes voisines s'estompent autour de celle survolée ou atteinte au clavier */
+.fx-focus > * { transition: opacity .26s ease, transform .26s cubic-bezier(.2,.8,.25,1); }
+.fx-focus:has(> :hover, > :focus-within :focus-visible) > :not(:hover):not(:has(:focus-visible)) { opacity: .45; transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) { .fx-focus > * { transition: none; transform: none !important; } }
+
+/* flou-arriere-plan (sHADEX) : derrière un panneau, l'appli se floute de 1 px et s'assombrit à peine ; fondu aller et retour */
+.fx-voile { backdrop-filter: blur(1px) brightness(.82); -webkit-backdrop-filter: blur(1px) brightness(.82); animation: fx-voile .28s ease; }
+[data-theme="light"] .fx-voile { backdrop-filter: blur(1px) brightness(.9); -webkit-backdrop-filter: blur(1px) brightness(.9); }
+@keyframes fx-voile { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fx-voile { animation: none; } }

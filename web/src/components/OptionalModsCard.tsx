@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Icon } from './Icon';
 import { useI18n } from '../locales';
 import { fmtBytes, fmtNum } from '../locales/uiScreens';
 import { fillText } from '../locales/plural.ts';
@@ -100,8 +101,8 @@ export const OptionalModsCard: React.FC<Props> = ({ filePath, destPath, value, o
   }, [profile, enabled]);
 
   if (!filePath) return null;
-  if (loading) return <div className={card}><span className="text-meta text-[#666666]">⏳ {ui.loading}</span></div>;
-  if (failed) return <div className={card}><span className="text-meta text-[#666666]">{ui.error}</span></div>;
+  if (loading) return <div className={card}><span className="text-meta text-[var(--text-muted)]"><Icon n="clock" /> {ui.loading}</span></div>;
+  if (failed) return <div className={card}><span className="text-meta text-[var(--text-muted)]">{ui.error}</span></div>;
   if (!profile) return null;
   const visibleChoices: ModlistChoice[] = (profile.choices ?? []).filter((c) => !c.hidden);
   if (profile.optionalCount === 0 && visibleChoices.length === 0 && (options?.profiles.length ?? 0) < 2) return null;
@@ -144,14 +145,14 @@ export const OptionalModsCard: React.FC<Props> = ({ filePath, destPath, value, o
     const nSel = g.mods.filter((m) => enabled.has(m.name)).length;
     const allOn = selectable.length > 0 && selectable.every((n) => enabled.has(n));
     return (
-      <details key={g.separator} className="bg-[#1a1a1a] border border-[#2e2e2e] rounded-lg">
-        <summary className="px-3 py-2 cursor-pointer text-body text-white flex items-center justify-between gap-2 select-none">
+      <details key={g.separator} className="bg-[var(--bg-sunken)] border border-[var(--border)] rounded-lg">
+        <summary className="px-3 py-2 cursor-pointer text-body text-[var(--text-strong)] flex items-center justify-between gap-2 select-none">
           <span className="truncate min-w-0" title={g.separator}>{g.separator}</span>
-          <span className="text-caption text-[#666666] shrink-0 tabular-nums">{fmtNum(nSel, language)} / {fmtNum(g.mods.length, language)}</span>
+          <span className="text-caption text-[var(--text-muted)] shrink-0 tabular-nums">{fmtNum(nSel, language)} / {fmtNum(g.mods.length, language)}</span>
         </summary>
         <div className="px-3 pb-2 flex flex-col gap-1">
           {selectable.length > 1 && (
-            <label className="text-body text-[#aaaaaa] flex items-center gap-2 py-0.5">
+            <label className="text-body text-[var(--text-muted)] flex items-center gap-2 py-0.5">
               <input type="checkbox" checked={allOn} onChange={(e) => set(selectable, e.target.checked)} />
               <span>{allOn ? ui.uncheckAll : ui.checkAll}</span>
             </label>
@@ -160,12 +161,12 @@ export const OptionalModsCard: React.FC<Props> = ({ filePath, destPath, value, o
             const missing = unmet(m, enabled, picked);
             const off = missing.length > 0;
             return (
-              <label key={m.name} className={`text-body flex items-center gap-2 py-0.5 ${off ? 'text-[#666666]' : 'text-[#dddddd]'}`}
+              <label key={m.name} className={`text-body flex items-center gap-2 py-0.5 ${off ? 'text-[var(--text-muted)]' : 'text-[var(--text)]'}`}
                 title={off ? fillText(ui.requires, { deps: missing.join(', ') }, language) : undefined}>
                 <input type="checkbox" disabled={off} checked={enabled.has(m.name) && !off} onChange={(e) => set([m.name], e.target.checked)} />
                 <span className="truncate flex-1 min-w-0" title={m.name}>{m.name}</span>
-                {off && <span className="text-caption text-[#666666] truncate min-w-0 max-w-[40%]">{fillText(ui.requires, { deps: missing.join(', ') }, language)}</span>}
-                <span className="text-caption text-[#666666] shrink-0 tabular-nums">{fmtBytes(m.size, language)}</span>
+                {off && <span className="text-caption text-[var(--text-muted)] truncate min-w-0 max-w-[40%]">{fillText(ui.requires, { deps: missing.join(', ') }, language)}</span>}
+                <span className="text-caption text-[var(--text-muted)] shrink-0 tabular-nums">{fmtBytes(m.size, language)}</span>
               </label>
             );
           })}
@@ -177,19 +178,19 @@ export const OptionalModsCard: React.FC<Props> = ({ filePath, destPath, value, o
   return (
     <div className={card}>
       <div className="flex items-center justify-between gap-x-2 gap-y-1 flex-wrap">
-        <span className={`${sectionLabel} min-w-0`}><span>🎛</span><span>{ui.title}</span></span>
+        <span className={`${sectionLabel} min-w-0`}><span><Icon n="sliders" /></span><span>{ui.title}</span></span>
         <span className={`${badge.blue} shrink-0 tabular-nums`}>
           {fillText(ui.selected, { n: enabled.size, total: profile.optionalCount, size: fmtBytes(selectedBytes, language) }, language)}
         </span>
       </div>
-      <p className="text-meta text-[#666666] -mt-1">{ui.hint}</p>
-      {restored && <p className="text-body text-[#4ade80]">{restored === 'saved' ? ui.restoredSaved : ui.restoredDisk}</p>}
+      <p className="text-meta text-[var(--text-muted)] -mt-1">{ui.hint}</p>
+      {restored && <p className="text-body text-[var(--success-soft)]">{restored === 'saved' ? ui.restoredSaved : ui.restoredDisk}</p>}
 
       {options && options.profiles.length > 1 && (
-        <div className="bg-[#1a1a1a] border border-[#2e2e2e] rounded-lg px-3 py-2 flex flex-col gap-1" role="radiogroup" aria-label={ui.profile}>
-          <span className="text-body text-[#aaaaaa]">{ui.profile} <span className="text-[#666666]">— {ui.profilesHint}</span></span>
+        <div className="bg-[var(--bg-sunken)] border border-[var(--border)] rounded-lg px-3 py-2 flex flex-col gap-1" role="radiogroup" aria-label={ui.profile}>
+          <span className="text-body text-[var(--text-muted)]">{ui.profile} <span className="text-[var(--text-muted)]">— {ui.profilesHint}</span></span>
           {options.profiles.map((p) => (
-            <label key={p.name} className="text-body text-[#dddddd] flex items-center gap-2 py-0.5">
+            <label key={p.name} className="text-body text-[var(--text)] flex items-center gap-2 py-0.5">
               <input type="radio" name="mabba-profile" checked={p.name === profile.name}
                 onChange={() => onChange({ profile: p.name, enable: [], choices: defaultChoices(p) })} />
               <span className="truncate min-w-0" title={p.name}>{p.name}</span>
@@ -200,21 +201,21 @@ export const OptionalModsCard: React.FC<Props> = ({ filePath, destPath, value, o
 
       {visibleChoices.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-body text-[#aaaaaa]">{ui.choicesTitle}</span>
+          <span className="text-body text-[var(--text-muted)]">{ui.choicesTitle}</span>
           {visibleChoices.map((c) => {
             const cur = picked[c.id] ?? c.default;
             return (
-              <div key={c.id} className="bg-[#1a1a1a] border border-[#2e2e2e] rounded-lg px-3 py-2 flex flex-col gap-1" role="radiogroup" aria-label={choiceTitle(c)}>
-                <span className="text-body text-white flex items-center justify-between gap-2">
+              <div key={c.id} className="bg-[var(--bg-sunken)] border border-[var(--border)] rounded-lg px-3 py-2 flex flex-col gap-1" role="radiogroup" aria-label={choiceTitle(c)}>
+                <span className="text-body text-[var(--text-strong)] flex items-center justify-between gap-2">
                   <span className="truncate min-w-0" title={choiceTitle(c)}>{choiceTitle(c)}</span>
-                  {c.kind === 'format' && <span className="text-caption text-[#666666] shrink-0">{fillText(ui.formatDetected, { ratio: screen.ratio }, language)}</span>}
+                  {c.kind === 'format' && <span className="text-caption text-[var(--text-muted)] shrink-0">{fillText(ui.formatDetected, { ratio: screen.ratio }, language)}</span>}
                 </span>
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                   {c.options.map((o) => (
-                    <label key={o.id} className="text-body text-[#dddddd] flex items-center gap-1.5 py-0.5" title={o.mods.join('\n')}>
+                    <label key={o.id} className="text-body text-[var(--text)] flex items-center gap-1.5 py-0.5" title={o.mods.join('\n')}>
                       <input type="radio" name={`mabba-${c.id}`} checked={cur === o.id} onChange={() => pick(c, o.id)} />
                       <span className="min-w-0 [overflow-wrap:anywhere]">{c.kind === 'exclusive' && o.id === 'none' ? ui.none : o.label}</span>
-                      {o.size >= 1048576 && <span className="text-caption text-[#666666]">{fmtBytes(o.size, language)}</span>}
+                      {o.size >= 1048576 && <span className="text-caption text-[var(--text-muted)]">{fmtBytes(o.size, language)}</span>}
                     </label>
                   ))}
                 </div>
@@ -231,19 +232,19 @@ export const OptionalModsCard: React.FC<Props> = ({ filePath, destPath, value, o
       <div className="flex flex-col gap-1.5">{mainGroups.map(renderGroup)}</div>
 
       {debugGroups.length > 0 && (
-        <details className="border border-[#2e2e2e] rounded-lg">
-          <summary className="px-3 py-2 cursor-pointer text-body text-[#aaaaaa] select-none">⚠ {ui.debugTitle}</summary>
+        <details className="border border-[var(--border)] rounded-lg">
+          <summary className="px-3 py-2 cursor-pointer text-body text-[var(--text-muted)] select-none"><Icon n="alert" /> {ui.debugTitle}</summary>
           <div className="px-3 pb-2 flex flex-col gap-1.5">
-            <p className="text-meta text-[#8f8f8f]">{ui.debugHint}</p>
+            <p className="text-meta text-[var(--text-muted)]">{ui.debugHint}</p>
             {debugGroups.map(renderGroup)}
           </div>
         </details>
       )}
 
       {(profile.lockedGroups ?? []).map((l) => (
-        <p key={l.separator} className="text-meta text-[#8f8f8f] [overflow-wrap:anywhere]">🔒 {fillText(ui.locked, { n: l.count, sep: l.separator }, language)}</p>
+        <p key={l.separator} className="text-meta text-[var(--text-muted)] [overflow-wrap:anywhere]"><Icon n="lock" /> {fillText(ui.locked, { n: l.count, sep: l.separator }, language)}</p>
       ))}
-      <p className="text-caption text-[#666666]">{ui.note}</p>
+      <p className="text-caption text-[var(--text-muted)]">{ui.note}</p>
     </div>
   );
 };

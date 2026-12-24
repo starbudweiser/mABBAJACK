@@ -100,7 +100,6 @@ async function runtimeVersion(bottle: IBottle): Promise<string> {
   return version !== undefined ? `CrossOver ${version}` : "CrossOver";
 }
 
-
 /** valeur d'une variable de [EnvironmentVariables] (ligne non commentée) */
 export function bottleEnv(conf: string, name: string): string | undefined {
   return new RegExp(`^\\s*"${name}"\\s*=\\s*"([^"]*)"`, "m").exec(conf)?.[1];

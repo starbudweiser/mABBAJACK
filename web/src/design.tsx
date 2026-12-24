@@ -4,6 +4,7 @@
  * Import this in any component that needs buttons, badges or field rows.
  */
 
+import { richLine, Icon } from './components/Icon';
 import React, { useEffect } from 'react';
 import { useI18n } from './locales';
 import { COMMON_UI } from './locales/uiScreens';
@@ -52,101 +53,101 @@ export const colors = {
 
 // ── Button Base Classes ───────────────────────────────────────────────────────
 // Consistent height (h-8 = 32px), padding, font-size, border-radius, transitions
-const BASE = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-body font-semibold transition-all duration-150 cursor-pointer select-none whitespace-nowrap border';
+const BASE = 'inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-body font-semibold transition-all duration-150 cursor-pointer select-none whitespace-nowrap border';
 
 export const btn = {
   /**
    * PRIMARY — blue gradient, main call-to-action
    * Use for: "Lancer le déploiement", "Valider", "Confirmer"
    */
-  primary: `${BASE} bg-gradient-to-r from-[#0369a1] to-[#0369a1] hover:from-[#0369a1] hover:to-[#0369a1] border-transparent text-white shadow-md shadow-[#0369a1]/20 hover:shadow-[#0369a1]/30 hover:scale-[1.02]`,
+  primary: `${BASE} bg-[var(--accent-fill)] hover:bg-[var(--accent-fill-hover)] border-transparent text-[var(--text-strong)] shadow-md shadow-[#0369a1]/20 hover:shadow-[#0369a1]/30 `,
 
   /**
    * SECONDARY — dark slate, utility actions
    * Use for: "Coller", "Parcourir", "Exporter"
    */
-  secondary: `${BASE} bg-[#262626] hover:bg-[#333333] border-[#444444] text-[#dddddd] hover:text-white`,
+  secondary: `${BASE} bg-[var(--control)] hover:bg-[var(--control-hover)] border-[var(--border-strong)] text-[var(--text)] hover:text-[var(--text-strong)]`,
 
   /**
    * SECONDARY SUBTLE — even more muted, for folder/browse icon buttons
    * Use for: "📁" browse button
    */
-  subtle: `${BASE} bg-[#262626] hover:bg-[#303030] border-[#333333] text-[#aaaaaa] hover:text-white`,
+  subtle: `${BASE} bg-[var(--control)] hover:bg-[var(--control-hover)] border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-strong)]`,
 
   /**
    * SUCCESS — green, for positive confirmations
    * Use for: "▶ Reprendre", "✓ Connecté"
    */
-  success: `${BASE} bg-[#22c55e] hover:bg-[#14391f] border-[#22c55e]/30 text-white`,
+  success: `${BASE} bg-[#22c55e] hover:bg-[var(--success-bg)] border-[#22c55e]/30 text-[var(--text-strong)]`,
 
   /**
    * DANGER — red ghost, for destructive or cancel actions
    * Use for: "Annuler"
    */
-  danger: `${BASE} bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border-[#ef4444]/40 text-[#f87171] hover:text-white`,
+  danger: `${BASE} bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border-[#ef4444]/40 text-[var(--danger-soft)] hover:text-[var(--text-strong)]`,
 
   /**
    * WARNING — amber, pause state
    * Use for: "⏸ Pause"
    */
-  warning: `${BASE} bg-[#3f2a0c]/30 hover:bg-[#3f2a0c]/50 border-[#f59e0b]/40 text-[#fbbf24] hover:text-white`,
+  warning: `${BASE} bg-[#3f2a0c]/30 hover:bg-[#3f2a0c]/50 border-[#f59e0b]/40 text-[var(--warning-soft)] hover:text-[var(--text-strong)]`,
 
   /**
    * GHOST — no background, text link style
    * Use for: "🔄 Scanner", toolbar ghost actions
    */
-  ghost: `inline-flex items-center gap-1.5 h-8 px-2 rounded-md text-body font-medium transition-colors duration-150 cursor-pointer select-none text-[#aaaaaa] hover:text-white hover:bg-[#262626]`,
+  ghost: `inline-flex items-center gap-1.5 h-8 px-2 rounded-md text-body font-medium transition-colors duration-150 cursor-pointer select-none text-[var(--text-muted)] hover:text-[var(--text-strong)] hover:bg-[var(--control)]`,
 
   /**
    * ICON — square icon-only button, same height
    * Use for: 👁 toggle, small toolbar icons
    */
-  icon: `inline-flex items-center justify-center h-8 w-8 rounded-lg text-body transition-colors duration-150 cursor-pointer select-none bg-[#262626] hover:bg-[#303030] border border-[#333333] text-[#aaaaaa] hover:text-white`,
+  icon: `inline-flex items-center justify-center h-8 w-8 rounded-full text-body transition-colors duration-150 cursor-pointer select-none bg-[var(--control)] hover:bg-[var(--control-hover)] border border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-strong)]`,
 
   /**
    * DISABLED state — apply on top of any variant
    * Use via conditional: parsedFile ? btn.primary : btn.disabled
    */
-  disabled: `${BASE} border-[#333333] bg-[#1e1e1e] text-[#666666] cursor-not-allowed`,
+  disabled: `${BASE} border-[var(--border-strong)] bg-[var(--surface-raised)] text-[var(--text-muted)] cursor-not-allowed`,
 } as const;
 
 // ── Full-width CTA ────────────────────────────────────────────────────────────
 export const btnFull = {
-  primary: 'w-full h-12 flex items-center justify-center gap-2 rounded-xl font-extrabold text-title uppercase tracking-wider transition-all duration-150 cursor-pointer bg-gradient-to-r from-[#0369a1] to-[#0369a1] hover:from-[#0369a1] hover:to-[#0369a1] text-white shadow-lg shadow-[#0369a1]/20 hover:scale-[1.01] hover:shadow-[#0369a1]/30',
-  disabled: 'w-full h-12 flex items-center justify-center gap-2 rounded-xl font-extrabold text-title uppercase tracking-wider bg-[#222222] text-[#666666] cursor-not-allowed border border-[#333333]',
+  primary: 'w-full h-12 flex items-center justify-center gap-2 rounded-xl font-extrabold text-title uppercase tracking-wider transition-all duration-150 cursor-pointer bg-[var(--accent-fill)] hover:bg-[var(--accent-fill-hover)] text-[var(--text-strong)] shadow-lg shadow-[#0369a1]/20 hover:scale-[1.01] hover:shadow-[#0369a1]/30',
+  disabled: 'w-full h-12 flex items-center justify-center gap-2 rounded-xl font-extrabold text-title uppercase tracking-wider bg-[var(--surface-raised)] text-[var(--text-muted)] cursor-not-allowed border border-[var(--border-strong)]',
 } as const;
 
 // ── Badge / Tag ───────────────────────────────────────────────────────────────
 export const badge = {
-  blue:   'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[#0369a1]/15 text-[#38bdf8] border border-[#0ea5e9]/30',
-  green:  'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[#22c55e]/15 text-[#4ade80] border border-[#22c55e]/30',
-  amber:  'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[#f59e0b]/15 text-[#fbbf24] border border-[#f59e0b]/30',
-  red:    'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[#ef4444]/15 text-[#f87171] border border-[#ef4444]/30',
-  purple: 'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[#0369a1]/15 text-[#38bdf8] border border-[#0ea5e9]/30',
-  muted:  'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[#1e1e1e] text-[#aaaaaa] border border-[#2e2e2e]',
+  blue:   'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[#0369a1]/15 text-[var(--accent-text)] border border-[#0ea5e9]/30',
+  green:  'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[#22c55e]/15 text-[var(--success-soft)] border border-[#22c55e]/30',
+  amber:  'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[#f59e0b]/15 text-[var(--warning-soft)] border border-[#f59e0b]/30',
+  red:    'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[#ef4444]/15 text-[var(--danger-soft)] border border-[#ef4444]/30',
+  purple: 'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[#0369a1]/15 text-[var(--accent-text)] border border-[#0ea5e9]/30',
+  muted:  'inline-flex items-center gap-1 text-caption font-mono font-semibold px-2 py-0.5 rounded-md bg-[var(--surface-raised)] text-[var(--text-muted)] border border-[var(--border)]',
 } as const;
 
 // ── Card ──────────────────────────────────────────────────────────────────────
-export const card = 'bg-[#181818] border border-[#2e2e2e] rounded-xl p-6 shadow-sm flex flex-col gap-3'; // Socle : 24 px de marge intérieure dans toute carte
+export const card = 'bg-[var(--surface)] border border-[var(--border)] rounded-xl p-6 shadow-sm flex flex-col gap-3'; // Socle : 24 px de marge intérieure dans toute carte
 
 // ── Section Label ─────────────────────────────────────────────────────────────
-export const sectionLabel = 'text-body font-bold text-white uppercase tracking-wider flex items-center gap-1.5';
+export const sectionLabel = 'text-body font-bold text-[var(--text-strong)] uppercase tracking-wider flex items-center gap-1.5';
 
 // ── Input field ───────────────────────────────────────────────────────────────
-export const inputField = 'flex-1 min-w-0 h-8 px-3 bg-[#1a1a1a] border border-[#2e2e2e] rounded-lg text-body font-mono text-white placeholder-[#666666] focus:outline-none focus:border-[#0ea5e9] transition-colors select-text';
+export const inputField = 'flex-1 min-w-0 h-8 px-3 bg-[var(--bg-sunken)] border border-[var(--border)] rounded-lg text-body font-mono text-[var(--text-strong)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--focus-ring)] transition-colors select-text';
 
 // ── Shortcut chip (path presets) ─────────────────────────────────────────────
-export const chip = 'text-caption font-mono px-2 py-0.5 rounded-md bg-[#1e1e1e] text-[#aaaaaa] hover:text-white border border-[#2e2e2e] cursor-pointer transition-colors max-w-full truncate';
+export const chip = 'text-caption font-mono px-2 py-0.5 rounded-md bg-[var(--surface-raised)] text-[var(--text-muted)] hover:text-[var(--text-strong)] border border-[var(--border)] cursor-pointer transition-colors max-w-full truncate';
 
 // ── Divider (vertical, for button groups) ────────────────────────────────────
 export const Divider: React.FC = () => (
-  <div className="w-px h-5 bg-[#333333] flex-shrink-0" />
+  <div className="w-px h-5 bg-[var(--control-hover)] flex-shrink-0" />
 );
 
 // ── FieldRow — label + input + buttons in one consistent row ──────────────────
 interface FieldRowProps {
   label: string;
-  icon?: string;
+  icon?: React.ReactNode;
   value: string;
   onChange: (v: string) => void;
   onPaste: () => void;
@@ -177,7 +178,7 @@ export const FieldRow: React.FC<FieldRowProps> = ({
   const ui = COMMON_UI[language] ?? COMMON_UI.fr;
   return (
   <div className={`flex flex-col gap-1.5 ${className}`}>
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex items-center gap-2.5 flex-wrap">
       <span className={`${sectionLabel} min-w-0`}>
         {icon && <span>{icon}</span>}
         <span>{label}</span>
@@ -198,17 +199,17 @@ export const FieldRow: React.FC<FieldRowProps> = ({
         title={value}
       />
       <button type="button" onClick={onPaste} className={`${btn.secondary} shrink-0`} title={ui.pastePath}>
-        <span>📋</span>
+        <span><Icon n="clipboard" /></span>
         <span>{ui.paste}</span>
       </button>
       <button type="button" onClick={onBrowse} className={`${btn.subtle} shrink-0`} title={ui.browse}>
-        <span>📁</span>
+        <span><Icon n="folder" /></span>
         <span>{isBrowsing ? '…' : ui.browse}</span>
       </button>
     </div>
     {presets && presets.length > 0 && (
       <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-caption text-[#666666]">→</span>
+        <span className="text-caption text-[var(--text-muted)]">→</span>
         {presets.map((p) => (
           <button
             key={p.value}
@@ -254,11 +255,11 @@ export const ApiKeyRow: React.FC<ApiKeyRowProps> = ({
   const ui = COMMON_UI[language] ?? COMMON_UI.fr;
   return (
   <div className="flex flex-col gap-1.5">
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex items-center gap-2.5 flex-wrap">
       <span className={`${sectionLabel} min-w-0`}>
-        <span>🛡️</span>
+        <span><Icon n="shield" /></span>
         <span>{ui.apiKeyLabel}</span>
-        <span className="text-[#666666] font-normal normal-case text-caption">{ui.optional}</span>
+        <span className="text-[var(--text-muted)] font-normal normal-case text-caption">{ui.optional}</span>
       </span>
       {status}
     </div>
@@ -277,10 +278,10 @@ export const ApiKeyRow: React.FC<ApiKeyRowProps> = ({
         className={inputField}
       />
       <button type="button" onClick={onToggleShow} className={`${btn.icon} shrink-0`} title={showKey ? ui.hide : ui.show}>
-        {showKey ? '🔒' : '👁️'}
+        <Icon n={showKey ? "lock" : "eye"} />
       </button>
       <button type="button" onClick={onPaste} className={`${btn.secondary} shrink-0`}>
-        <span>📋</span>
+        <span><Icon n="clipboard" /></span>
         <span>{ui.paste}</span>
       </button>
       <button
@@ -293,7 +294,7 @@ export const ApiKeyRow: React.FC<ApiKeyRowProps> = ({
       </button>
     </div>
     {message && (
-      <p className="text-body text-[#38bdf8] font-medium pl-1 [overflow-wrap:anywhere]">{message}</p>
+      <p className="text-body text-[var(--accent-text)] font-medium pl-1 [overflow-wrap:anywhere]">{richLine(message)}</p>
     )}
   </div>
   );

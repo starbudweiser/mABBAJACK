@@ -8,6 +8,18 @@ const children = new Set();
 const events = new EventEmitter();
 events.setMaxListeners(0);
 
+/** setTimeout qui ne compte pas le temps passé en pause (les processus sont alors gelés). Rend une fonction d'arrêt. */
+export function pausableTimeout(fn, ms) {
+  let left = ms, started = 0, timer = null;
+  const start = () => { if (timer) return; started = Date.now(); timer = setTimeout(() => { stop(); fn(); }, left); };
+  const hold = () => { if (!timer) return; clearTimeout(timer); timer = null; left -= Date.now() - started; };
+  const stop = () => { clearTimeout(timer); timer = null; events.off('pause', hold); events.off('resume', start); };
+  events.on('pause', hold);
+  events.on('resume', start);
+  if (!jobControl.paused) start();
+  return stop;
+}
+
 export const jobControl = {
   paused: false,
   events,

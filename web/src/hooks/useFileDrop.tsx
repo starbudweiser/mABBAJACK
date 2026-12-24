@@ -6,6 +6,7 @@ export function useFileDrop() {
   const { loadWabbajackFile, addLog } = useMabbajack();
   const [isDragging, setIsDragging] = useState(false);
   const counter = useRef(0);
+  const [received, setReceived] = useState(false); // accusé de réception (zone-de-depot)
 
   const onDragEnter = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -28,9 +29,13 @@ export function useFileDrop() {
     const file = e.dataTransfer.files?.[0];
     if (!file) return;
     const name = file.name.toLowerCase();
-    if (name.endsWith('.wabbajack') || name.endsWith('.zip')) loadWabbajackFile(file);
+    if (name.endsWith('.wabbajack') || name.endsWith('.zip')) {
+      setReceived(true);
+      setTimeout(() => setReceived(false), 900);
+      loadWabbajackFile(file);
+    }
     else addLog('warn', `Fichier non reconnu : "${file.name}". Seuls les fichiers .wabbajack sont acceptés.`);
   }, [loadWabbajackFile, addLog]);
 
-  return { isDragging, dropProps: { onDragEnter, onDragLeave, onDragOver, onDrop } };
+  return { isDragging, received, dropProps: { onDragEnter, onDragLeave, onDragOver, onDrop } };
 }

@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
-import Header, { ActiveTab } from './components/Header';
+import React, { useEffect, useRef, useState } from 'react';
+import Sidebar, { TitleBar } from './components/Shell';
+import PrepareStep from './simple/PrepareStep';
+import InstallStep from './simple/InstallStep';
+import { useUiMode } from './state/uiMode';
 import GalleryView from './components/GalleryView';
 import InspectorView from './components/InspectorView';
 import InstallerView from './components/InstallerView';
@@ -16,22 +19,35 @@ import { useFileDrop } from './hooks/useFileDrop';
 import { useMabbajack, useMabbajackEvents } from './state/mabbajack';
 import { useMenuBridge } from './state/uiMode';
 
-/** Présentation Expert : les quatre onglets (Galerie, Inspecteur, Installation, Progression). */
+export type ActiveTab = 'gallery' | 'inspector' | 'installer' | 'progress';
+
+/** Coque unique : barre de titre, barre latérale, vue, barre d'état. « Options avancées » (ancien mode Expert)
+ *  choisit la version détaillée de la préparation et de la progression. */
 export const App: React.FC = () => {
   const { language } = useI18n();
   const appUi = APP_UI[language] ?? APP_UI.fr;
   const m = useMabbajack();
   const { pickNativeWabbajackFile, fetchModlists } = m;
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('gallery');
-  useMabbajackEvents((e) => setActiveTab(e === 'installStarted' ? 'progress' : e === 'galleryReady' ? 'installer' : 'inspector'));
+  const advanced = useUiMode().mode === 'expert';
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => (m.progress.stage !== 'idle' ? 'progress' : 'gallery'));
+  const [search, setSearch] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setActiveTab('gallery'); searchRef.current?.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  useMabbajackEvents((e) => setActiveTab(e === 'installStarted' ? 'progress' : e === 'galleryReady' || !advanced ? 'installer' : 'inspector'));
 
   // Modals
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isManualDownloadsOpen, setIsManualDownloadsOpen] = useState(false);
   const [isPluginsTxtOpen, setIsPluginsTxtOpen] = useState(false);
 
-  const { isDragging, dropProps } = useFileDrop();
+  const { isDragging, received, dropProps } = useFileDrop();
 
   // Pont vers les menus macOS natifs (python_app/mabbajack_app.py appelle window.mabbajackMenu)
   useMenuBridge({
@@ -47,29 +63,30 @@ export const App: React.FC = () => {
   return (
     <div
       {...dropProps}
-      className="w-screen h-screen flex flex-col bg-[#181818] text-[#dddddd] overflow-hidden font-sans select-text relative"
+      className="w-screen h-screen flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-hidden font-sans select-text relative"
     >
-      {isDragging && <DropOverlay />}
+      {(isDragging || received) && <DropOverlay received={received && !isDragging} />}
 
       {m.galleryDownload && <GalleryDownloadOverlay download={m.galleryDownload} />}
 
-      {/* Top Application Header */}
-      <Header
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        nexusAccount={m.nexusAccount}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        isInstalling={m.progress.stage !== 'idle' && m.progress.stage !== 'completed'}
-      />
+      <TitleBar search={search} setSearch={(v) => { setSearch(v); setActiveTab('gallery'); }} searchRef={searchRef}
+        nexusAccount={m.nexusAccount} installing={m.progress.stage !== 'idle' && m.progress.stage !== 'completed'} onProgress={() => setActiveTab('progress')}
+        onPrepare={() => setActiveTab('installer')} />
+
+      <div className="flex-1 min-h-0 flex">
+      <Sidebar active={activeTab} go={setActiveTab} hasFile={!!m.parsedFile} installing={m.progress.stage !== 'idle' && m.progress.stage !== 'completed'}
+        count={m.galleryModlists.length} onSettings={() => setIsSettingsOpen(true)} onManual={() => { m.scanDownloads(); setIsManualDownloadsOpen(true); }} />
 
       {/* Main View Area */}
-      <main className="flex-1 flex overflow-hidden relative">
+      <main className="fx-grain flex-1 min-w-0 flex overflow-hidden relative m-3 rounded-xl border border-[var(--border)] bg-[var(--surface)]">
         {activeTab === 'gallery' && (
           <GalleryView
             modlists={m.galleryModlists}
             isLoading={m.isLoadingModlists}
             onRefresh={m.fetchModlists}
             onInstall={m.installFromGallery}
+            search={search}
+            setSearch={setSearch}
           />
         )}
 
@@ -91,7 +108,9 @@ export const App: React.FC = () => {
           />
         )}
 
-        {activeTab === 'installer' && (
+        {activeTab === 'installer' && !advanced && m.parsedFile && <PrepareStep onBack={() => setActiveTab('gallery')} />}
+
+        {activeTab === 'installer' && (advanced || !m.parsedFile) && (
           <InstallerView
             parsedFile={m.parsedFile}
             downloadsPath={m.downloadsPath}
@@ -116,7 +135,12 @@ export const App: React.FC = () => {
           />
         )}
 
-        {activeTab === 'progress' && (
+        {activeTab === 'progress' && !advanced && m.progress.stage !== 'idle' && (
+          <InstallStep onOpenManual={() => { m.scanDownloads(); setIsManualDownloadsOpen(true); }} onOpenPluginsTxt={() => setIsPluginsTxtOpen(true)}
+            onBack={() => setActiveTab('installer')} onAnother={() => { m.cancelInstall(); setActiveTab('gallery'); }} />
+        )}
+
+        {activeTab === 'progress' && (advanced || m.progress.stage === 'idle') && (
           <ProgressView
             progress={m.progress}
             logs={m.logs}
@@ -132,6 +156,8 @@ export const App: React.FC = () => {
           />
         )}
       </main>
+      </div>
+
 
       {/* Settings Modal */}
       <SettingsModal

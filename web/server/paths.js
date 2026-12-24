@@ -1,5 +1,15 @@
 // Correspondance entre les destinations Wabbajack (directive.To) et l'arborescence installée.
 import path from 'path';
+import os from 'os';
+
+/** Chemin saisi → chemin absolu : espaces retirés, « ~ » développé ; un chemin relatif est refusé
+ *  (il serait résolu dans le dossier de l'appli, effacé à chaque mise à jour). */
+export function userPath(p) {
+  let s = String(p ?? '').trim();
+  if (s === '~' || s.startsWith('~/')) s = path.join(os.homedir(), s.slice(1));
+  if (!path.isAbsolute(s)) throw new Error(`Chemin non absolu : « ${s} » (indiquez un chemin complet, ex. /Volumes/…)`);
+  return path.resolve(s);
+}
 
 // Sous-dossiers de mods/<Mod>/ propres à MO2 : pas des fichiers du jeu
 const MODS_SKIP_SUBDIRS = new Set([
@@ -61,6 +71,9 @@ export function resolveDirectivePath(toField, destRoot) {
   if (lower.startsWith('downloads/') ||
       lower.startsWith('webcache/')) return null;
 
+  // Aucun « .. » : une directive ne doit jamais sortir du dossier d'installation
+  if (normalized.split('/').includes('..')) return null;
+
   // ── <Game Root>/{relPath} → destRoot/{relPath} (exécutables, DLL, Data/…) ──
   const slash = lower.indexOf('/');
   if (slash > 0 && gameRootFolders.has(lower.slice(0, slash))) {
@@ -88,7 +101,7 @@ export function resolveDirectivePath(toField, destRoot) {
       const rootRel = relParts.slice(1).join('/');
       if (!rootRel) return null;
       const resolved = path.join(destRoot, rootRel);
-      return resolved.startsWith(destRoot) ? resolved : null;
+      return resolved.startsWith(destRoot + path.sep) ? resolved : null;
     }
 
     // All other mods files → go into destRoot/Data/
@@ -97,7 +110,7 @@ export function resolveDirectivePath(toField, destRoot) {
     const dataRel = relParts.join('/');
     if (!dataRel) return null;
     const resolved = path.join(destRoot, 'Data', dataRel);
-    return resolved.startsWith(destRoot) ? resolved : null;
+    return resolved.startsWith(destRoot + path.sep) ? resolved : null;
   }
 
   // ── profiles/ → plugins.txt and loadorder.txt at destRoot root ────────────
@@ -106,6 +119,8 @@ export function resolveDirectivePath(toField, destRoot) {
     if (bn === 'plugins.txt' || bn === 'loadorder.txt') {
       return path.join(destRoot, bn);
     }
+    // INI du profil : mis de côté (jamais écrits dans Documents/My Games, pour ne rien écraser)
+    if (bn.endsWith('.ini') && bn.startsWith('skyrim')) return path.join(destRoot, 'profile-ini', bn);
     return null;
   }
 

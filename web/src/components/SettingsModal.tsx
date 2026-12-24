@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Select } from './Select';
+import { fadeClose } from './Fx';
+import { richLine, Icon } from './Icon';
 import { useUiMode } from '../state/uiMode';
-import { SIMPLE_UI } from '../locales/uiSimple';
 import { useI18n } from '../locales';
 import { useEscapeKey } from '../design';
 import { INSTALLER_UI, keyRefusalMessage } from '../locales/uiExtra';
@@ -8,6 +10,8 @@ import { NexusAccount } from '../types/wabbajack';
 import { pickNativeFolder, getNativeClipboard } from '../services/api';
 import { SETTINGS_UI } from '../locales/uiScreens';
 import { fillText } from '../locales/plural.ts';
+import { useLook } from '../state/look';
+import { SHELL_UI } from '../locales/uiShell';
 import { DownloadsCleanup } from './DownloadsCleanup';
 
 interface SettingsModalProps {
@@ -39,18 +43,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   concurrency,
   setConcurrency,
 }) => {
-  useEscapeKey(onClose, isOpen);
+  const veilRef = useRef<HTMLDivElement>(null);
+  const close = () => fadeClose(veilRef.current, onClose);
+  useEscapeKey(close, isOpen);
   const { mode: uiMode, setMode: setUiMode } = useUiMode();
   const { t, language } = useI18n();
   const ui = SETTINGS_UI[language] ?? SETTINGS_UI.fr;
-  const simpleUi = SIMPLE_UI[language] ?? SIMPLE_UI.fr;
+    const look = useLook();
+  const shellUi = SHELL_UI[language] ?? SHELL_UI.fr;
   const [keyInput, setKeyInput] = useState(nexusApiKey);
   const [downloadsInput, setDownloadsInput] = useState(defaultDownloadsPath);
   const [destInput, setDestInput] = useState(defaultDestPath);
-  const [showKey, setShowKey] = useState(true);
+  const [showKey, setShowKey] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
   const [isBrowsing, setIsBrowsing] = useState<string | null>(null);
+
+  // Le composant reste monté : à chaque ouverture, les champs reprennent les valeurs actuelles
+  useEffect(() => {
+    if (!isOpen) return;
+    setKeyInput(nexusApiKey);
+    setDownloadsInput(defaultDownloadsPath);
+    setDestInput(defaultDestPath);
+    setVerifyMessage(null);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -110,7 +126,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       const acc = await onVerifyNexusKey(keyInput.trim());
       setNexusApiKey(keyInput.trim());
       if (acc.valid) {
-        setVerifyMessage(`✓ ${t.settings.keyValid} ${acc.name} (${acc.isPremium ? 'Premium ⭐' : 'Standard'})`);
+        setVerifyMessage(`✓ ${t.settings.keyValid} ${acc.name} (${acc.isPremium ? 'Premium' : 'Standard'})`);
       } else {
         setVerifyMessage(keyRefusalMessage(INSTALLER_UI[language] ?? INSTALLER_UI.fr, acc, `✕ ${t.settings.keyInvalid}`));
       }
@@ -134,54 +150,55 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     localStorage.setItem('mabbajack_dest_path', trimmedDest);
 
     localStorage.setItem('mabbajack_concurrency', concurrency.toString());
-    onClose();
+    close();
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#181818] border border-[#2e2e2e] rounded-xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-fadeIn">
+    <div ref={veilRef} className="fx-voile fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-fadeIn">
         {/* Modal Header */}
-        <div className="p-4 bg-[#181818] border-b border-[#2e2e2e] flex items-center justify-between gap-3 flex-shrink-0">
+        <div className="p-4 bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-between gap-3 flex-shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-lg shrink-0">⚙️</span>
+            <span className="text-lg shrink-0"><Icon n="gear" /></span>
             <div className="min-w-0">
-              <h3 className="text-title font-bold text-white">{t.settings.title}</h3>
-              <p className="text-meta text-[#8f8f8f]">{t.settings.subtitle}</p>
+              <h3 className="text-title font-bold text-[var(--text-strong)]">{t.settings.title}</h3>
+              <p className="text-meta text-[var(--text-muted)]">{t.settings.subtitle}</p>
             </div>
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="text-[#aaaaaa] hover:text-white px-2 py-1 text-heading cursor-pointer shrink-0"
+            onClick={close}
+            className="text-[var(--text-muted)] hover:text-[var(--text-strong)] px-2 py-1 text-heading cursor-pointer shrink-0"
           >
-            ✕
+            <Icon n="cross" />
           </button>
         </div>
 
         {/* Modal Body */}
         <div className="p-5 overflow-y-auto space-y-5 text-body select-text">
 
-          {/* Présentation de l'interface */}
+          {/* Apparence et options avancées */}
           <div className="space-y-2">
-            <span className="text-body font-bold text-white uppercase tracking-wider flex items-center gap-1.5"><span>🧭</span><span>{simpleUi.modeLabel}</span></span>
+            <span className="text-body font-bold text-[var(--text-strong)] uppercase tracking-wider">{shellUi.theme}</span>
             <div className="flex gap-2 flex-wrap">
-              {(['simple', 'expert'] as const).map((md) => (
-                <button key={md} type="button" onClick={() => setUiMode(md)} aria-pressed={uiMode === md}
-                  className={`sc-selectable h-8 px-4 rounded-lg text-body font-semibold whitespace-nowrap bg-[#262626] text-[#dddddd] ${uiMode === md ? 'is-selected' : ''}`}>
-                  {md === 'simple' ? simpleUi.modeSimple : simpleUi.modeExpert}
+              {(['auto', 'dark', 'light'] as const).map((th) => (
+                <button key={th} type="button" onClick={() => look.setTheme(th)} aria-pressed={look.theme === th}
+                  className={`sc-selectable h-8 px-4 rounded-full text-body font-semibold whitespace-nowrap bg-[var(--control)] text-[var(--text)] ${look.theme === th ? 'is-selected' : ''}`}>
+                  {th === 'auto' ? shellUi.themeAuto : th === 'dark' ? shellUi.themeDark : shellUi.themeLight}
                 </button>
               ))}
             </div>
-            <p className="text-meta text-[#8f8f8f]">{simpleUi.modeHint}</p>
+            <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={look.big} onChange={(e) => look.setBig(e.target.checked)} />{shellUi.bigText}</label>
+            <label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={uiMode === 'expert'} onChange={(e) => setUiMode(e.target.checked ? 'expert' : 'simple')} />{shellUi.advanced}</label>
           </div>
           {/* Section 1: Nexus Mods Integration */}
           <div className="space-y-2">
-            <span className="font-bold text-white text-body uppercase tracking-wider block flex items-center gap-1.5">
-              <span>🛡️</span>
+            <span className="font-bold text-[var(--text-strong)] text-body uppercase tracking-wider block flex items-center gap-1.5">
+              <span><Icon n="shield" /></span>
               <span>{t.settings.nexusSection} / Vortex</span>
             </span>
 
-            <p className="text-meta text-[#8f8f8f] leading-relaxed">
+            <p className="text-meta text-[var(--text-muted)] leading-relaxed">
               {t.settings.nexusApiKeyLabel}
             </p>
 
@@ -200,25 +217,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }
                 }}
                 placeholder={ui.keyPlaceholder}
-                className="flex-1 min-w-0 h-9 px-3 bg-[#1e1e1e] border border-[#333333] rounded-md text-body font-mono text-white placeholder-[#666666] focus:outline-none focus:border-[#0ea5e9] select-text"
+                className="flex-1 min-w-0 h-9 px-3 bg-[var(--surface-raised)] border border-[var(--border-strong)] rounded-md text-body font-mono text-[var(--text-strong)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--focus-ring)] select-text"
               />
 
               <button
                 type="button"
                 onClick={() => setShowKey(!showKey)}
                 title={showKey ? ui.hideKey : ui.showKey}
-                className="h-9 px-2.5 bg-[#262626] hover:bg-[#303030] text-[#aaaaaa] hover:text-white rounded-md text-body transition-colors cursor-pointer flex-shrink-0"
+                className="h-9 px-2.5 bg-[var(--control)] hover:bg-[var(--control-hover)] text-[var(--text-muted)] hover:text-[var(--text-strong)] rounded-md text-body transition-colors cursor-pointer flex-shrink-0"
               >
-                {showKey ? '🔒' : '👁️'}
+                <Icon n={showKey ? "lock" : "eye"} />
               </button>
 
               <button
                 type="button"
                 onClick={handlePaste}
                 title={ui.pasteFromClipboard}
-                className="h-9 px-3 bg-[#262626] hover:bg-[#404040] border border-[#444444] text-white font-semibold text-body rounded-md transition-colors cursor-pointer flex-shrink-0 whitespace-nowrap flex items-center gap-1"
+                className="h-9 px-3 bg-[var(--control)] hover:bg-[var(--control-strong)] border border-[var(--border-strong)] text-[var(--text-strong)] font-semibold text-body rounded-md transition-colors cursor-pointer flex-shrink-0 whitespace-nowrap flex items-center gap-1"
               >
-                <span>📋</span>
+                <span><Icon n="clipboard" /></span>
                 <span>{ui.paste}</span>
               </button>
 
@@ -226,7 +243,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 type="button"
                 onClick={handleVerify}
                 disabled={isVerifying || !keyInput.trim()}
-                className="h-9 px-3 rounded-md bg-[#0369a1] hover:bg-[#0369a1] disabled:bg-[#2c2c2c] disabled:text-[#666666] text-white font-bold text-body transition-colors cursor-pointer flex-shrink-0 whitespace-nowrap"
+                className="h-9 px-3 rounded-md bg-[var(--accent-fill)] hover:bg-[var(--accent-fill)] disabled:bg-[var(--control)] disabled:text-[var(--text-muted)] text-white font-bold text-body transition-colors cursor-pointer flex-shrink-0 whitespace-nowrap"
               >
                 {isVerifying ? ui.verifying : t.settings.verifyKeyBtn}
               </button>
@@ -236,16 +253,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div
                 className={`p-2 rounded text-body font-medium [overflow-wrap:anywhere] ${
                   verifyMessage.startsWith('✓')
-                    ? 'bg-[#262626] text-[#4ade80] border border-[#22c55e]'
-                    : 'bg-[#1e1e1e] text-[#f87171] border border-[#ef4444]'
+                    ? 'bg-[var(--control)] text-[var(--success-soft)] border border-[#22c55e]'
+                    : 'bg-[var(--surface-raised)] text-[var(--danger-soft)] border border-[#ef4444]'
                 }`}
               >
-                {verifyMessage}
+                {richLine(verifyMessage)}
               </div>
             )}
 
             <div className="flex items-center justify-between gap-x-3 gap-y-1 flex-wrap text-body pt-1">
-              <span className="text-[#666666] min-w-0">
+              <span className="text-[var(--text-muted)] min-w-0">
                 {nexusAccount?.isPremium
                   ? t.settings.nexusPremiumActive
                   : nexusAccount?.valid ? t.settings.nexusStandardAccount : ''}
@@ -254,7 +271,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 href="https://www.nexusmods.com/users/myaccount?tab=api"
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#38bdf8] hover:underline shrink-0"
+                className="text-[var(--accent-text)] hover:underline shrink-0"
               >
                 {t.settings.getKeyLink}
               </a>
@@ -262,14 +279,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* Section 2: Default Paths (STRICTLY 2 DIRECTORIES) */}
-          <div className="space-y-3 pt-3 border-t border-[#2e2e2e]">
-            <span className="font-bold text-white text-body uppercase tracking-wider block flex items-center gap-1.5">
-              <span>📁</span>
+          <div className="space-y-3 pt-3 border-t border-[var(--border)]">
+            <span className="font-bold text-[var(--text-strong)] text-body uppercase tracking-wider block flex items-center gap-1.5">
+              <span><Icon n="folder" /></span>
               <span>{ui.foldersSection}</span>
             </span>
 
             <div className="space-y-1">
-              <span className="text-body text-[#aaaaaa] block">{ui.downloadsLabel}</span>
+              <span className="text-body text-[var(--text-muted)] block">{ui.downloadsLabel}</span>
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -280,20 +297,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     if (text) setDownloadsInput(text.trim());
                   }}
                   placeholder="/Volumes/Disk/DOWNLOADS"
-                  className="flex-1 min-w-0 h-8 px-3 bg-[#1e1e1e] border border-[#333333] rounded-md text-body font-mono text-white placeholder-[#666666] focus:outline-none focus:border-[#0ea5e9] select-text"
+                  className="flex-1 min-w-0 h-8 px-3 bg-[var(--surface-raised)] border border-[var(--border-strong)] rounded-md text-body font-mono text-[var(--text-strong)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--focus-ring)] select-text"
                 />
                 <button
                   type="button"
                   onClick={() => handlePastePath(setDownloadsInput, downloadsInput)}
-                  className="h-8 px-2.5 shrink-0 bg-[#262626] hover:bg-[#404040] border border-[#444444] text-white rounded-md text-body font-semibold cursor-pointer"
+                  className="h-8 px-2.5 shrink-0 bg-[var(--control)] hover:bg-[var(--control-strong)] border border-[var(--border-strong)] text-[var(--text-strong)] rounded-md text-body font-semibold cursor-pointer"
                   title={ui.pastePath}
                 >
-                  📋
+                  <Icon n="clipboard" />
                 </button>
                 <button
                   type="button"
                   onClick={() => pickFolder(ui.downloadsPickTitle, downloadsInput, setDownloadsInput)}
-                  className="h-8 px-3 shrink-0 whitespace-nowrap bg-[#262626] hover:bg-[#333333] border border-[#333333] text-white rounded-md text-body font-semibold cursor-pointer"
+                  className="h-8 px-3 shrink-0 whitespace-nowrap bg-[var(--control)] hover:bg-[var(--control-hover)] border border-[var(--border-strong)] text-[var(--text-strong)] rounded-md text-body font-semibold cursor-pointer"
                 >
                   {isBrowsing === ui.downloadsPickTitle ? ui.selecting : ui.browse}
                 </button>
@@ -301,7 +318,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             <div className="space-y-1">
-              <span className="text-body text-[#aaaaaa] block">{ui.destLabel}</span>
+              <span className="text-body text-[var(--text-muted)] block">{ui.destLabel}</span>
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -312,20 +329,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     if (text) setDestInput(text.trim());
                   }}
                   placeholder="/Volumes/Disk/READY_TO_PLAY"
-                  className="flex-1 min-w-0 h-8 px-3 bg-[#1e1e1e] border border-[#333333] rounded-md text-body font-mono text-white placeholder-[#666666] focus:outline-none focus:border-[#0ea5e9] select-text"
+                  className="flex-1 min-w-0 h-8 px-3 bg-[var(--surface-raised)] border border-[var(--border-strong)] rounded-md text-body font-mono text-[var(--text-strong)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--focus-ring)] select-text"
                 />
                 <button
                   type="button"
                   onClick={() => handlePastePath(setDestInput, destInput)}
-                  className="h-8 px-2.5 shrink-0 bg-[#262626] hover:bg-[#404040] border border-[#444444] text-white rounded-md text-body font-semibold cursor-pointer"
+                  className="h-8 px-2.5 shrink-0 bg-[var(--control)] hover:bg-[var(--control-strong)] border border-[var(--border-strong)] text-[var(--text-strong)] rounded-md text-body font-semibold cursor-pointer"
                   title={ui.pastePath}
                 >
-                  📋
+                  <Icon n="clipboard" />
                 </button>
                 <button
                   type="button"
                   onClick={() => pickFolder(ui.destPickTitle, destInput, setDestInput)}
-                  className="h-8 px-3 shrink-0 whitespace-nowrap bg-[#262626] hover:bg-[#333333] border border-[#333333] text-white rounded-md text-body font-semibold cursor-pointer"
+                  className="h-8 px-3 shrink-0 whitespace-nowrap bg-[var(--control)] hover:bg-[var(--control-hover)] border border-[var(--border-strong)] text-[var(--text-strong)] rounded-md text-body font-semibold cursor-pointer"
                 >
                   {isBrowsing === ui.destPickTitle ? ui.selecting : ui.browse}
                 </button>
@@ -333,51 +350,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          <div className="pt-3 border-t border-[#2e2e2e]">
+          <div className="pt-3 border-t border-[var(--border)]">
             <DownloadsCleanup downloadsPath={downloadsInput} destPath={destInput} />
           </div>
 
           {/* Section 3: Performance */}
-          <div className="space-y-3 pt-3 border-t border-[#2e2e2e]">
-            <span className="font-bold text-white text-body uppercase tracking-wider block flex items-center gap-1.5">
-              <span>⚡</span>
+          <div className="space-y-3 pt-3 border-t border-[var(--border)]">
+            <span className="font-bold text-[var(--text-strong)] text-body uppercase tracking-wider block flex items-center gap-1.5">
+              <span><Icon n="bolt" /></span>
               <span>{t.settings.performanceSection}</span>
             </span>
 
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <span className="text-white block font-medium">{t.settings.concurrencyThreads}</span>
-                <span className="text-meta text-[#666666]">
+                <span className="text-[var(--text-strong)] block font-medium">{t.settings.concurrencyThreads}</span>
+                <span className="text-meta text-[var(--text-muted)]">
                   {ui.threadsHint}
                 </span>
               </div>
-              <select
-                value={concurrency}
-                onChange={(e) => setConcurrency(parseInt(e.target.value, 10))}
-                className="h-8 px-3 shrink-0 bg-[#1e1e1e] border border-[#333333] rounded-md text-body text-white focus:outline-none focus:border-[#0ea5e9]"
-              >
-                <option value={2}>2 {ui.threads}</option>
-                <option value={4}>4 {ui.threads} ({ui.recommended})</option>
-                <option value={8}>8 {ui.threads} (M Pro/Max)</option>
-                <option value={12}>12 {ui.threads}</option>
-              </select>
+              <Select value={String(concurrency)} onChange={(v) => setConcurrency(parseInt(v, 10))} label={`${ui.threads}`} className="shrink-0"
+                options={[{ value: '2', label: `2 ${ui.threads}` }, { value: '4', label: `4 ${ui.threads} (${ui.recommended})` },
+                  { value: '8', label: `8 ${ui.threads} (M Pro/Max)` }, { value: '12', label: `12 ${ui.threads}` }]} />
             </div>
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-[#181818] border-t border-[#2e2e2e] flex items-center justify-end gap-2 flex-wrap flex-shrink-0">
+        <div className="p-4 bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-end gap-2 flex-wrap flex-shrink-0">
           <button
             type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-[#262626] hover:bg-[#333333] text-[#dddddd] text-body font-medium transition-colors cursor-pointer"
+            onClick={close}
+            className="px-4 py-2 rounded-lg bg-[var(--control)] hover:bg-[var(--control-hover)] text-[var(--text)] text-body font-medium transition-colors cursor-pointer"
           >
             {t.common.cancel}
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="px-4 py-2 rounded-lg bg-[#0369a1] hover:bg-[#0369a1] text-white text-body font-bold transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-[var(--accent-fill)] hover:bg-[var(--accent-fill)] text-white text-body font-bold transition-colors cursor-pointer"
           >
             {t.settings.saveBtn}
           </button>

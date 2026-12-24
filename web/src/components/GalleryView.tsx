@@ -1,4 +1,7 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import { Select } from './Select';
+import { ButtonPanel, SkeletonCards, useGrowFrom } from './Fx';
+import { Icon } from './Icon';
 import { useI18n } from '../locales';
 import { useEscapeKey } from '../design';
 import { GalleryModlist } from '../types/wabbajack';
@@ -7,6 +10,8 @@ import { translateOne, translateBatch, useTranslated } from '../hooks/useTransla
 import { GALLERY_UI, COMMON_UI, fmtBytes, fmtNum } from '../locales/uiScreens';
 import { fillText } from '../locales/plural.ts';
 import type { Language } from '../locales';
+import { SHELL_UI } from '../locales/uiShell';
+import { useDetectedGame } from '../simple/useGame';
 
 
 
@@ -16,6 +21,9 @@ interface GalleryViewProps {
   onRefresh: () => void;
   /** Télécharge le .wabbajack de la modlist et la prépare à l'installation. */
   onInstall: (modlist: GalleryModlist) => void;
+  /** Recherche saisie dans la barre de titre (⌘K). */
+  search: string;
+  setSearch: (s: string) => void;
 }
 
 /** Libellé traduit d'un filtre de jeu (les noms de jeux restent tels quels). */
@@ -42,13 +50,13 @@ async function openExternalUrl(url: string): Promise<void> {
 }
 
 const GAME_FILTERS = [
-  { id: 'all',     label: 'Tous',        icon: '🌐', color: '#aaaaaa', activeBg: '#404040', activeBorder: '#52525b88', activeColor: '#ffffff', versionLabel: '' },
-  { id: 'se',     label: 'Skyrim SE',   icon: '🏔️', color: '#38bdf8', activeBg: '#1a1a1a', activeBorder: '#0ea5e988', activeColor: '#38bdf8', versionLabel: '1.5.97' },
-  { id: 'ae',     label: 'Skyrim AE',   icon: '⚜️', color: '#f59e0b', activeBg: '#181818', activeBorder: '#f59e0b88', activeColor: '#f59e0b', versionLabel: '1.6.x' },
-  { id: 'ae17',   label: 'Skyrim 1.7',  icon: '🆕', color: '#4ade80', activeBg: '#1a1a1a', activeBorder: '#10b98188', activeColor: '#4ade80', versionLabel: '1.7.x' },
-  { id: 'vr',     label: 'Skyrim VR',   icon: '🥽', color: '#0ea5e9', activeBg: '#181818', activeBorder: '#7c3aed88', activeColor: '#0ea5e9', versionLabel: '1.4.x' },
-  { id: 'enderal', label: 'Enderal',    icon: '✨', color: '#f59e0b', activeBg: '#181818', activeBorder: '#fb923c88', activeColor: '#f59e0b', versionLabel: '' },
-  { id: 'other',  label: 'Autres jeux', icon: '🎮', color: '#707070', activeBg: '#1e1e1e', activeBorder: '#4b556388', activeColor: '#dddddd', versionLabel: '' },
+  { id: 'all',     label: 'Tous',        icon: 'globe', color: 'var(--text-muted)', activeBg: '#404040', activeBorder: '#52525b88', activeColor: '#ffffff', versionLabel: '' },
+  { id: 'se',     label: 'Skyrim SE',   icon: 'mountain', color: 'var(--accent-text)', activeBg: '#1a1a1a', activeBorder: '#0ea5e988', activeColor: '#38bdf8', versionLabel: '1.5.97' },
+  { id: 'ae',     label: 'Skyrim AE',   icon: 'crown', color: 'var(--warning-soft)', activeBg: '#181818', activeBorder: '#f59e0b88', activeColor: '#f59e0b', versionLabel: '1.6.x' },
+  { id: 'ae17',   label: 'Skyrim 1.7',  icon: 'new', color: 'var(--success-soft)', activeBg: '#1a1a1a', activeBorder: '#10b98188', activeColor: '#4ade80', versionLabel: '1.7.x' },
+  { id: 'vr',     label: 'Skyrim VR',   icon: 'vr', color: 'var(--accent-text)', activeBg: '#181818', activeBorder: '#7c3aed88', activeColor: '#0ea5e9', versionLabel: '1.4.x' },
+  { id: 'enderal', label: 'Enderal',    icon: 'spark', color: 'var(--warning-soft)', activeBg: '#181818', activeBorder: '#fb923c88', activeColor: '#f59e0b', versionLabel: '' },
+  { id: 'other',  label: 'Autres jeux', icon: 'game', color: 'var(--text-muted)', activeBg: '#1e1e1e', activeBorder: '#4b556388', activeColor: '#dddddd', versionLabel: '' },
 ] as const;
 
 /** Boutons affichés : tous les filtres sauf « other » (remplacé par une picklist). */
@@ -147,40 +155,6 @@ const TAG_GROUPS: { label: string; test: (tags: Set<string>, m: GalleryModlist) 
 const tagSet = (m: GalleryModlist) => new Set((m.tags || []).map((tg) => tg.trim().toLowerCase()));
 const matchesTagGroup = (m: GalleryModlist, label: string) => !!TAG_GROUPS.find((g) => g.label === label)?.test(tagSet(m), m);
 
-// ── Scrollable tag bar with ‹ › navigation arrows ──────────────────────────
-const TagBar: React.FC<{ tags: string[]; selectedTag: string; onSelect: (t: string) => void; labelAll: string }> = ({ tags, selectedTag, onSelect, labelAll }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const scroll = useCallback((dir: 'left' | 'right') => {
-    ref.current?.scrollBy({ left: dir === 'left' ? -180 : 180, behavior: 'smooth' });
-  }, []);
-
-  const arrowStyle: React.CSSProperties = {
-    flexShrink: 0, width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center',
-    background: '#1a1a1a', border: '1px solid #2c2c2c', borderRadius: 6, color: '#707070', cursor: 'pointer', fontSize: 15,
-  };
-
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, flex: 1 }}>
-      <button type="button" onClick={() => scroll('left')} title="◀" style={arrowStyle}>‹</button>
-      <div ref={ref} style={{ display: 'flex', gap: 4, overflowX: 'auto', flex: 1, minWidth: 0, scrollbarWidth: 'none' }}>
-        <button type="button" onClick={() => onSelect('all')} aria-pressed={selectedTag === 'all'}
-          className={`sc-selectable shrink-0 px-2.5 py-[3px] rounded-md font-semibold whitespace-nowrap bg-[#1a1a1a] text-[#707070] ${selectedTag === 'all' ? 'is-selected' : ''}`}
-          style={{ fontSize: 'calc(12px * var(--text-scale))' }}>
-          {labelAll}
-        </button>
-        {tags.map((tag) => (
-          <button key={tag} type="button" onClick={() => onSelect(tag === selectedTag ? 'all' : tag)} aria-pressed={selectedTag === tag}
-            className={`sc-selectable shrink-0 px-2.5 py-[3px] rounded-md font-medium whitespace-nowrap bg-[#1a1a1a] text-[#707070] ${selectedTag === tag ? 'is-selected' : ''}`}
-            style={{ fontSize: 'calc(12px * var(--text-scale))' }}>
-            {tag}
-          </button>
-        ))}
-      </div>
-      <button type="button" onClick={() => scroll('right')} title="▶" style={arrowStyle}>›</button>
-    </div>
-  );
-};
-
 // ── External link button (calls server to open in system browser) ───────────
 const ExtLink: React.FC<{ url: string; label: string; bg: string; color: string; border: string }> = ({ url, label, bg, color, border }) => (
   <button
@@ -194,38 +168,15 @@ const ExtLink: React.FC<{ url: string; label: string; bg: string; color: string;
   </button>
 );
 
-// ── Description de carte : traduite seulement quand la carte entre dans la zone visible ──
-const API_ERROR_RE = /QUERY LENGTH LIMIT|MAX ALLOWED QUERY|^error:|^exception:/i;
-const CardDescription: React.FC<{ raw?: string; language: Language; fallback: string }> = ({ raw, language, fallback }) => {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const [visible, setVisible] = useState(false);
-  const clean = (raw || '').replace(/<[^>]*>/g, '').trim();
-  const text = !clean || API_ERROR_RE.test(clean) ? '' : clean.length > 300 ? clean.slice(0, 300).trimEnd() + '…' : clean;
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !text || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { setVisible(true); io.disconnect(); }
-    }, { rootMargin: '200px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [text]);
-
-  const { translated } = useTranslated(visible ? text : undefined, language);
-  return (
-    <p ref={ref} className="text-body text-[#8f8f8f] line-clamp-2 leading-relaxed mb-3">
-      {text ? (translated || text) : fallback}
-    </p>
-  );
-};
-
 const DetailModal: React.FC<{
   modlist: GalleryModlist;
   onClose: () => void;
   onInstall: (modlist: GalleryModlist) => void;
-}> = ({ modlist, onClose, onInstall }) => {
-  useEscapeKey(onClose);
+  /** Carte d'où la fenêtre grandit et où elle se replie. */
+  origin: HTMLElement | null;
+}> = ({ modlist, onClose, onInstall, origin }) => {
+  const { panel, close } = useGrowFrom(origin, onClose);
+  useEscapeKey(close);
   const { t, language } = useI18n();
   const formatBytes = (b: number) => fmtBytes(b, language, 'gb');
   const bucket = classifyModlist(modlist);
@@ -264,27 +215,30 @@ const DetailModal: React.FC<{
 
   return (
     <div
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.88)', backdropFilter: 'blur(10px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ background: '#1a1a1a', border: '1px solid #333333', borderRadius: 16, width: '100%', maxWidth: 640,
-        maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: '0 32px 80px rgba(0,0,0,0.7)', overflow: 'hidden' }}>
+      role="dialog" aria-modal="true" aria-label={modlist.title}
+      onClick={(e) => { if (e.target === e.currentTarget) close(); }}
+      style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div data-voile aria-hidden="true" className="fx-voile" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />
+      <div ref={panel} style={{ position: 'relative', transformOrigin: '0 0', background: 'var(--surface)', width: '100%', maxWidth: 680, maxHeight: '92vh',
+        border: '1px solid var(--border-strong)', borderRadius: 16, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 24px 70px rgba(0,0,0,0.6)' }}>
+        <div data-tint aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'var(--accent-fill)', opacity: 0, pointerEvents: 'none', zIndex: 2 }} />
 
         {/* Header */}
-        <div style={{ padding: '16px 20px', background: '#181818', borderBottom: '1px solid #262626',
-          display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexShrink: 0 }}>
+        <div style={{ padding: '16px 20px', background: 'var(--surface)', borderBottom: '1px solid var(--border)',
+          order: 0, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexShrink: 0 }}>
           <div style={{ minWidth: 0 }}>
-            <h3 style={{ margin: 0, fontSize: 'calc(16px * var(--text-scale))', fontWeight: 700, color: '#ffffff', overflowWrap: 'anywhere' }}>{modlist.title}</h3>
-            <p style={{ margin: '4px 0 0', fontSize: 'calc(11px * var(--text-scale))', color: '#aaaaaa', overflowWrap: 'anywhere' }}>
+            <h3 style={{ margin: 0, fontSize: 'calc(16px * var(--text-scale))', fontWeight: 700, color: 'var(--text-strong)', overflowWrap: 'anywhere' }}>{modlist.title}</h3>
+            <p style={{ margin: '4px 0 0', fontSize: 'calc(11px * var(--text-scale))', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
               {modlist.author && <>{t.gallery.byAuthor}{' '}
-              <span style={{ color: '#38bdf8', fontWeight: 600 }}>{modlist.author}</span>{' · '}</>}
+              <span style={{ color: 'var(--accent-text)', fontWeight: 600 }}>{modlist.author}</span>{' · '}</>}
               {modlist.version && <><span style={{ fontFamily: 'monospace' }}>v{modlist.version}</span>{' · '}</>}
-              <span style={{ color: bd.color }}>{bd.icon} {filterLabel(bd.id, bd.label, language)}{versionBadge(modlist, bd).text ? ` ${versionBadge(modlist, bd).text}` : ''}</span>
+              <span style={{ color: bd.color }}><Icon n={bd.icon} /> {filterLabel(bd.id, bd.label, language)}{versionBadge(modlist, bd).text ? ` ${versionBadge(modlist, bd).text}` : ''}</span>
             </p>
           </div>
-          <button type="button" onClick={onClose}
-            style={{ flexShrink: 0, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: 'none', border: 'none', color: '#aaaaaa', cursor: 'pointer', fontSize: 18, borderRadius: 8 }}>✕</button>
+          <button autoFocus type="button" onClick={close} aria-label={t.gallery.detailClose} title={t.gallery.detailClose}
+            className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-[var(--control)] hover:bg-[var(--control-hover)] text-[var(--text-muted)] hover:text-[var(--text-strong)] cursor-pointer">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" /></svg>
+          </button>
         </div>
 
         {/* Scrollable body */}
@@ -292,7 +246,7 @@ const DetailModal: React.FC<{
 
           {/* Preview image */}
           {previewImages.length > 0 && (
-            <div style={{ position: 'relative', width: '100%', height: 220, background: '#181818', overflow: 'hidden', flexShrink: 0 }}>
+            <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', maxHeight: '40vh', background: 'var(--surface)', overflow: 'hidden', flexShrink: 0 }}>
               <img src={previewImages[imgIdx]} alt={`${modlist.title} — ${(GALLERY_UI[language] ?? GALLERY_UI.fr).preview}`}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
@@ -303,7 +257,7 @@ const DetailModal: React.FC<{
                     <button key={side} type="button"
                       onClick={() => setImgIdx((i) => side === 'left' ? (i - 1 + previewImages.length) % previewImages.length : (i + 1) % previewImages.length)}
                       style={{ position: 'absolute', [side]: 8, top: '50%', transform: 'translateY(-50%)', width: 32, height: 32,
-                        borderRadius: '50%', background: 'rgba(0,0,0,0.65)', border: 'none', color: '#ffffff', cursor: 'pointer', fontSize: 20,
+                        borderRadius: '50%', background: 'rgba(0,0,0,0.65)', border: 'none', color: 'var(--text-strong)', cursor: 'pointer', fontSize: 20,
                         display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {side === 'left' ? '‹' : '›'}
                     </button>
@@ -353,8 +307,8 @@ const DetailModal: React.FC<{
                 [t.gallery.statArchives,  dl?.NumberOfArchives ? fmtNum(dl.NumberOfArchives, language) : '—', '#dddddd'],
                 [t.gallery.statGame,      modlist.game ? prettyGameName(modlist.game) : '—', '#aaaaaa'],
               ] as [string, string, string][]).map(([label, value, color]) => (
-                <div key={label} style={{ background: '#181818', border: '1px solid #262626', borderRadius: 10, padding: '10px 12px', minWidth: 0 }}>
-                  <p style={{ margin: '0 0 2px', fontSize: 'calc(10px * var(--text-scale))', color: '#707070', overflowWrap: 'anywhere' }}>{label}</p>
+                <div key={label} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 12px', minWidth: 0 }}>
+                  <p style={{ margin: '0 0 2px', fontSize: 'calc(10px * var(--text-scale))', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>{label}</p>
                   <p style={{ margin: 0, fontSize: 'calc(14px * var(--text-scale))', fontWeight: 700, color, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{value}</p>
                 </div>
               ))}
@@ -380,16 +334,16 @@ const DetailModal: React.FC<{
           </div>
         </div>
 
-        <div style={{ padding: '12px 20px', background: '#181818', borderTop: '1px solid #262626',
+        <div style={{ padding: '12px 20px', background: 'var(--surface)', borderTop: '1px solid var(--border)',
           display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexShrink: 0 }}>
           {modlist.links?.download && (
             <button type="button" onClick={() => { onClose(); onInstall(modlist); }}
               style={{ padding: '7px 20px', borderRadius: 8, background: '#0369a1', border: 'none', color: '#ffffff', fontSize: 'calc(12px * var(--text-scale))', fontWeight: 700, cursor: 'pointer' }}>
-              ⬇️ {t.gallery.installBtn}
+              <Icon n="download" /> {t.gallery.installBtn}
             </button>
           )}
-          <button type="button" onClick={onClose}
-            style={{ padding: '7px 20px', borderRadius: 8, background: '#262626', border: 'none', color: '#dddddd', fontSize: 'calc(12px * var(--text-scale))', fontWeight: 500, cursor: 'pointer' }}>
+          <button type="button" onClick={close}
+            style={{ padding: '7px 20px', borderRadius: 8, background: 'var(--control)', border: 'none', color: 'var(--text)', fontSize: 'calc(12px * var(--text-scale))', fontWeight: 500, cursor: 'pointer' }}>
             {t.gallery.detailClose}
           </button>
         </div>
@@ -399,10 +353,13 @@ const DetailModal: React.FC<{
 };
 
 // ── Main component ──────────────────────────────────────────────────────────
-export const GalleryView: React.FC<GalleryViewProps> = ({ modlists, isLoading, onRefresh, onInstall }) => {
+export const GalleryView: React.FC<GalleryViewProps> = ({ modlists, isLoading, onRefresh, onInstall, search, setSearch }) => {
   const { t, language } = useI18n();
   const formatBytes = (b: number) => fmtBytes(b, language, 'gb');
-  const [search, setSearch]               = useState('');
+  const shellUi = SHELL_UI[useI18n().language] ?? SHELL_UI.fr;
+  const game = useDetectedGame();
+  const [onlyCompatible, setOnlyCompatible] = useState(false);
+  const originRef = useRef<HTMLElement | null>(null);
   const [activeFilter, setActiveFilter]   = useState<GameFilterId>(DEFAULT_FILTER);
   const [otherGame, setOtherGame]         = useState<string>(ALL_OTHERS);
   const [selectedTag, setSelectedTag]     = useState<string>('all');
@@ -411,10 +368,10 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ modlists, isLoading, o
     setHideNsfwState(v); localStorage.setItem('mabbajack_gallery_hide_nsfw', v ? '1' : '0');
     if (v && selectedTag === 'NSFW') setSelectedTag('all');
   };
-  type SortKey = 'sizeAsc' | 'sizeDesc' | 'name' | 'updated';
+  type SortKey = 'sizeAsc' | 'sizeDesc' | 'name' | 'updated' | 'newest';
   const [sortBy, setSortByState]          = useState<SortKey>(() => {
     const saved = localStorage.getItem('mabbajack_gallery_sort');
-    return saved === 'sizeDesc' || saved === 'name' || saved === 'updated' ? saved : 'sizeAsc';
+    return saved === 'sizeDesc' || saved === 'name' || saved === 'updated' || saved === 'newest' ? saved : 'sizeAsc';
   });
   const setSortBy = (v: SortKey) => { setSortByState(v); localStorage.setItem('mabbajack_gallery_sort', v); };
   const [detailModlist, setDetailModlist] = useState<GalleryModlist | null>(null);
@@ -458,6 +415,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ modlists, isLoading, o
         if (activeFilter !== 'all' && bucket !== activeFilter) return false;
         if (activeFilter === 'other' && otherGame !== ALL_OTHERS && gameKey(m.game) !== otherGame) return false;
         if (hideNsfw && matchesTagGroup(m, 'NSFW')) return false;
+        if (onlyCompatible && !((m as any).skyrimVersion === game.edition?.toLowerCase())) return false;
         if (selectedTag !== 'all' && !matchesTagGroup(m, selectedTag)) return false;
         if (search.trim()) {
           const q = search.toLowerCase();
@@ -475,218 +433,153 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ modlists, isLoading, o
           return diff || a.m.title.localeCompare(b.m.title);
         }
         if (sortBy === 'updated') return (b.m.dateUpdated || '').localeCompare(a.m.dateUpdated || '');
+        if (sortBy === 'newest') return (b.m.dateCreated || '').localeCompare(a.m.dateCreated || '');
         return a.m.title.localeCompare(b.m.title);
       }),
-    [classified, activeFilter, otherGame, selectedTag, hideNsfw, search, sortBy]
+    [classified, activeFilter, otherGame, selectedTag, hideNsfw, search, sortBy, onlyCompatible, game.edition]
   );
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden bg-[#181818]">
+    <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden bg-[var(--surface)]">
 
       {/* ── Filter bar ─────────────────────────────────── */}
-      <div className="bg-[#181818] border-b border-[#2e2e2e] flex-shrink-0">
+      <div className="bg-[var(--surface)] border-b border-[var(--border)] flex-shrink-0">
 
         {/* Row 1 — Title + Search */}
         <div className="px-4 pt-3.5 pb-2 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-title font-bold text-white flex items-center gap-2">
+            <h2 className="text-title font-bold text-[var(--text-strong)] flex items-center gap-2">
               <span className="truncate">{t.gallery.title}</span>
-              <span className="text-caption font-mono px-1.5 py-0.5 rounded-full bg-[#1e1e1e] text-[#38bdf8] border border-[#2e2e2e] shrink-0 tabular-nums">{fmtNum(filtered.length, language)}</span>
+              <span className="text-caption font-mono px-1.5 py-0.5 rounded-full bg-[var(--surface-raised)] text-[var(--accent-text)] border border-[var(--border)] shrink-0 tabular-nums">{fmtNum(filtered.length, language)}</span>
             </h2>
-            <p className="text-meta text-[#666666] truncate">{t.gallery.subtitle}</p>
+            <p className="text-body text-[var(--text-muted)] truncate">{t.gallery.subtitle}</p>
           </div>
-          <div className="relative flex-shrink-0 w-56">
-            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-meta text-[#666666]">🔍</span>
+          <div className="hidden">
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-meta text-[var(--text-muted)]"><Icon n="search" /></span>
             <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.gallery.searchPlaceholder}
-              className="w-full h-8 pl-7 pr-7 bg-[#1e1e1e] border border-[#333333] rounded-md text-body text-white placeholder-[#666666] focus:outline-none focus:border-[#0ea5e9]" />
-            {search && <button type="button" onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#666666] hover:text-white text-body cursor-pointer">✕</button>}
+              className="w-full h-8 pl-7 pr-7 bg-[var(--surface-raised)] border border-[var(--border-strong)] rounded-md text-body text-[var(--text-strong)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--focus-ring)]" />
+            {search && <button type="button" onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-strong)] text-body cursor-pointer"><Icon n="cross" /></button>}
           </div>
         </div>
 
         {/* Row 2 — Game filter buttons */}
-        <div className="px-4 pb-2 flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-hide">
-          <span className="text-caption text-[#666666] uppercase font-bold tracking-wider flex-shrink-0">{t.gallery.filterLabel}</span>
+        <div className="px-4 pb-2 flex flex-wrap items-center gap-2">
+          <span className="text-caption text-[var(--text-muted)] uppercase font-bold tracking-wider flex-shrink-0">{t.gallery.filterLabel}</span>
           {BUTTON_FILTERS.map((f) => {
             const isActive = activeFilter === f.id;
             return (
               <button key={f.id} type="button" onClick={() => { setActiveFilter(f.id); setSelectedTag('all'); }} aria-pressed={isActive}
-                className={`sc-selectable flex items-center gap-1.5 px-1.5 min-[1200px]:px-3 h-[30px] rounded-lg text-body font-semibold whitespace-nowrap flex-shrink-0 bg-[#1a1a1a] ${isActive ? 'is-selected' : ''}`}
+                className={`sc-selectable flex items-center gap-1.5 px-2.5 h-[30px] rounded-full text-body font-semibold whitespace-nowrap flex-shrink-0 bg-[var(--bg-sunken)] ${isActive ? 'is-selected' : ''}`}
                 style={{ color: isActive ? f.activeColor : '#707070' }}>
-                <span>{f.icon}</span>
+                <span><Icon n={f.icon} /></span>
                 <span>{filterLabel(f.id, f.label, language)}</span>
-                {f.versionLabel && <span className="hidden min-[1380px]:inline text-caption font-mono px-1 rounded font-bold opacity-80" style={isActive ? { color: f.color } : { color: '#444444' }}>{f.versionLabel}</span>}
-                <span className="px-1.5 py-px rounded-full text-caption font-bold" style={isActive ? { background: f.color + '22', color: f.color } : { background: '#262626', color: '#707070' }}><span className="tabular-nums">{fmtNum(bucketCounts[f.id] ?? 0, language)}</span></span>
+                {f.versionLabel && <span className="hidden min-[1600px]:inline text-caption font-mono px-1 rounded font-bold opacity-80" style={isActive ? { color: f.color } : { color: 'var(--text-subtle)' }}>{f.versionLabel}</span>}
+                <span className="px-1.5 py-px rounded-full text-caption font-bold" style={isActive ? { background: f.color + '22', color: f.color } : { background: 'var(--control)', color: 'var(--text-muted)' }}><span className="tabular-nums">{fmtNum(bucketCounts[f.id] ?? 0, language)}</span></span>
               </button>
             );
           })}
+
+          {(game.edition === 'SE' || game.edition === 'AE') && (
+            <button type="button" aria-pressed={onlyCompatible} onClick={() => { setOnlyCompatible(!onlyCompatible); if (!onlyCompatible) setActiveFilter('all'); }}
+              className={`sc-selectable h-[30px] px-3 rounded-full text-body font-semibold whitespace-nowrap flex-shrink-0 bg-[var(--control)] text-[var(--text)] ${onlyCompatible ? 'is-selected' : ''}`}><Icon n="check" /> {shellUi.compatible}</button>
+          )}
 
           {/* Autres jeux : picklist */}
           {otherGames.length > 0 && (() => {
             const isActive = activeFilter === 'other';
             return (
-              <select
+              <Select
                 id="gallery-other-games"
-                aria-label={filterLabel('other', OTHER_FILTER.label, language)}
+                label={filterLabel('other', OTHER_FILTER.label, language)}
                 value={isActive ? otherGame : ''}
-                onChange={(e) => {
-                  if (!e.target.value) return;
-                  setActiveFilter('other'); setOtherGame(e.target.value); setSelectedTag('all');
-                }}
-                className={`sc-selectable appearance-none ml-auto h-[30px] pl-3 pr-7 rounded-lg text-body font-semibold leading-none w-[210px] min-w-[140px] flex-shrink truncate bg-[#1a1a1a] ${isActive ? 'is-selected' : ''} focus-visible:outline-2`}
-                style={{
-                  color: isActive ? OTHER_FILTER.activeColor : '#707070',
-                  backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2371717a' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E\")",
-                  backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center',
-                }}>
-                <option value="" disabled>{OTHER_FILTER.icon} {filterLabel('other', OTHER_FILTER.label, language)} ({fmtNum(bucketCounts.other, language)})</option>
-                <option value={ALL_OTHERS}>{(GALLERY_UI[language] ?? GALLERY_UI.fr).allOthers} ({fmtNum(bucketCounts.other, language)})</option>
-                {otherGames.map((g) => <option key={g.key} value={g.key}>{g.name} ({fmtNum(g.count, language)})</option>)}
-              </select>
+                placeholder={`${filterLabel('other', OTHER_FILTER.label, language)} (${fmtNum(bucketCounts.other, language)})`}
+                onChange={(v) => { setActiveFilter('other'); setOtherGame(v); setSelectedTag('all'); }}
+                options={[{ value: ALL_OTHERS, label: `${(GALLERY_UI[language] ?? GALLERY_UI.fr).allOthers} (${fmtNum(bucketCounts.other, language)})` },
+                  ...otherGames.map((g) => ({ value: g.key, label: `${g.name} (${fmtNum(g.count, language)})` }))]}
+                className={`sc-selectable w-[210px] flex-shrink ${isActive ? 'is-selected' : ''}`}
+              />
             );
           })()}
         </div>
 
         {/* Row 3 — Tag bar with arrows + Sort */}
-        <div className="px-4 pb-3 flex items-center gap-2 border-t border-[#2e2e2e] pt-2">
+        <div className="px-4 pb-3 flex items-center gap-2 border-t border-[var(--border)] pt-2">
           <button type="button" id="gallery-hide-nsfw" aria-pressed={hideNsfw} onClick={() => setHideNsfw(!hideNsfw)}
-            className={`sc-selectable flex-shrink-0 px-2.5 py-1 rounded-md text-body font-semibold whitespace-nowrap bg-[#1a1a1a] ${hideNsfw ? 'is-selected' : ''}`}
+            className={`sc-selectable flex-shrink-0 px-2.5 py-1 rounded-md text-body font-semibold whitespace-nowrap bg-[var(--bg-sunken)] ${hideNsfw ? 'is-selected' : ''}`}
             style={{ color: hideNsfw ? '#fecaca' : '#707070' }}>
-            {hideNsfw ? '🚫 ' : ''}{(GALLERY_UI[language] ?? GALLERY_UI.fr).hideNsfw}
+            {hideNsfw && <><Icon n="ban" />{' '}</>}{(GALLERY_UI[language] ?? GALLERY_UI.fr).hideNsfw}
           </button>
-          <TagBar tags={availableTags} selectedTag={selectedTag} onSelect={setSelectedTag} labelAll={t.gallery.allGames} />
+          <ButtonPanel active={selectedTag !== 'all'} label={<>{shellUi.filters}{selectedTag !== 'all' ? ` · ${selectedTag}` : ''}</>}>
+            {['all', ...availableTags].map((tag) => (
+              <button key={tag} type="button" onClick={() => setSelectedTag(tag)} aria-pressed={selectedTag === tag}
+                className={`sc-selectable h-7 px-3 rounded-full text-body whitespace-nowrap bg-[var(--control)] text-[var(--text)] ${selectedTag === tag ? 'is-selected' : ''}`}>
+                {tag === 'all' ? t.gallery.allGames : tag}
+              </button>
+            ))}
+          </ButtonPanel>
+          <div className="flex-1" />
           <div className="flex items-center gap-1.5 flex-shrink-0 ml-1">
-            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)} title={t.gallery.sortBy}
-              className="bg-[#1e1e1e] border border-[#333333] rounded px-2 py-1 text-body text-[#dddddd] focus:outline-none focus:border-[#0ea5e9] cursor-pointer">
-              <option value="sizeAsc">{t.gallery.sortSizeAsc}</option>
-              <option value="sizeDesc">{t.gallery.sortSizeDesc}</option>
-              <option value="name">{t.gallery.sortName}</option>
-              <option value="updated">{t.gallery.sortUpdated}</option>
-            </select>
+            <Select value={sortBy} onChange={(v) => setSortBy(v as SortKey)} label={t.gallery.sortBy}
+              options={[{ value: 'sizeAsc', label: t.gallery.sortSizeAsc }, { value: 'sizeDesc', label: t.gallery.sortSizeDesc },
+                { value: 'name', label: t.gallery.sortName }, { value: 'updated', label: t.gallery.sortUpdated }, { value: 'newest', label: shellUi.newest }]} />
             <button type="button" onClick={onRefresh} title={(COMMON_UI[language] ?? COMMON_UI.fr).refresh}
-              className="h-7 w-7 flex items-center justify-center rounded bg-[#1e1e1e] hover:bg-[#262626] border border-[#333333] text-[#aaaaaa] hover:text-white text-body cursor-pointer">🔄</button>
+              className="h-7 w-7 flex items-center justify-center rounded bg-[var(--surface-raised)] hover:bg-[var(--control)] border border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-strong)] text-body cursor-pointer"><Icon n="refresh" /></button>
           </div>
         </div>
       </div>
 
       {/* ── Content grid ─────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto p-5">
+      <div className="flex-1 min-h-0 flex">
+      <div className="flex-1 min-w-0 overflow-y-auto p-4">
         {isLoading ? (
-          <div className="h-full flex flex-col items-center justify-center gap-3 text-[#aaaaaa]">
-            <div className="w-8 h-8 border-2 border-[#0ea5e9] border-t-transparent rounded-full animate-spin" />
-            <p className="text-body">{t.gallery.loadingModlists}</p>
-          </div>
+          <SkeletonCards label={t.gallery.loadingModlists} />
         ) : filtered.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center gap-4 text-[#666666] py-16">
-            <span className="text-5xl">📦</span>
-            <p className="text-body-lg font-medium text-[#dddddd] text-center [overflow-wrap:anywhere]">{t.gallery.noModlistsFound}</p>
+          <div className="h-full flex flex-col items-center justify-center gap-4 text-[var(--text-muted)] py-16">
+            <span className="text-5xl"><Icon n="box" /></span>
+            <p className="text-body-lg font-medium text-[var(--text)] text-center [overflow-wrap:anywhere]">{t.gallery.noModlistsFound}</p>
             {modlists.length > 0 && (
               <button type="button" onClick={() => { setSearch(''); setActiveFilter('all'); setOtherGame(ALL_OTHERS); setSelectedTag('all'); }}
-                className="px-3 py-1.5 rounded-md bg-[#262626] text-[#dddddd] hover:bg-[#333333] hover:text-white border border-[#444444] text-body font-medium cursor-pointer transition-colors">
+                className="px-3 py-1.5 rounded-md bg-[var(--control)] text-[var(--text)] hover:bg-[var(--control-hover)] hover:text-[var(--text-strong)] border border-[var(--border-strong)] text-body font-medium cursor-pointer transition-colors">
                 {t.gallery.retryBtn}
               </button>
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {filtered.map(({ m: modlist, bucket }) => {
-              const dlSize    = modlist.download_metadata?.SizeOfArchives || 0;
-              const instSize  = modlist.download_metadata?.SizeOfInstalledFiles || 0;
-              const archCount = modlist.download_metadata?.NumberOfArchives || 0;
-              const bd        = GAME_FILTERS.find((f) => f.id === bucket)!;
-
+          <div className="fx-pret fx-focus grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(230px, 100%), 1fr))' }}>
+            {filtered.map(({ m: modlist }) => {
+              const instSize = modlist.download_metadata?.SizeOfInstalledFiles || 0;
               return (
-                <div key={(modlist.links as any)?.machineURL || modlist.title}
-                  className="sc-selectable !cursor-default group bg-[#181818] border border-[#2e2e2e] rounded-xl overflow-hidden flex flex-col min-w-0">
-
-                  {/* Banner image */}
-                  <div className="relative h-36 w-full bg-[#1e1e1e] overflow-hidden flex-shrink-0">
-                    {modlist.links?.image ? (
-                      <img src={modlist.links.image} alt={modlist.title}
-                        className="w-full h-full object-cover"
-                        loading="lazy" onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl text-[#1e1e1e]">🏔️</div>
+                <button type="button" key={(modlist.links as any)?.machineURL || modlist.title}
+                  aria-haspopup="dialog" title={modlist.title}
+                  onClick={(e) => { originRef.current = e.currentTarget; setDetailModlist(modlist); }}
+                  style={{ visibility: detailModlist === modlist ? 'hidden' : undefined }}
+                  className="block min-w-0 text-left rounded-xl overflow-hidden bg-[var(--surface-raised)] border border-[var(--border)] cursor-pointer">
+                  <span className="block w-full aspect-video bg-[var(--control)]">
+                    {modlist.links?.image && (
+                      <img src={modlist.links.image} alt="" className="w-full h-full object-cover" loading="lazy"
+                        onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#181818] via-transparent to-black/30" />
-                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 max-w-[48%]">
-                      {modlist.official && <span className="px-2 py-0.5 rounded text-caption font-bold bg-[#0369a1] text-white shrink-0 whitespace-nowrap">{t.gallery.officialBadge}</span>}
-                      {modlist.nsfw && <span className="px-2 py-0.5 rounded text-caption font-bold bg-[#ef4444] text-white shrink-0 whitespace-nowrap">{t.gallery.nsfwBadge}</span>}
-                      <span className="px-1.5 py-0.5 rounded text-caption font-mono bg-black/60 text-[#aaaaaa] truncate min-w-0" title={`v${modlist.version || '1.0'}`}>v{modlist.version || '1.0'}</span>
-                    </div>
-                    <div className="absolute top-2.5 right-2.5 max-w-[48%] flex">
-                      <span className="px-2 py-0.5 rounded text-caption font-bold backdrop-blur-sm truncate min-w-0 whitespace-nowrap"
-                        style={{ color: bd.color, background: 'rgba(0,0,0,0.70)', border: `1px solid ${bd.color}44` }}>
-                        {bd.icon} {versionBadge(modlist, bd).text || filterLabel(bd.id, bd.label, language)}
-                      </span>
-                    </div>
-                    {modlist.author && (
-                      <div className="absolute bottom-2 left-2.5 right-2.5 text-body flex items-center gap-1 min-w-0">
-                        <span className="text-[#aaaaaa] shrink-0">{t.gallery.byAuthor}</span>
-                        <span className="text-[#38bdf8] font-semibold truncate" title={modlist.author}>{modlist.author}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Card body */}
-                  <div className="p-4 flex-1 flex flex-col justify-between">
-                    <div className="min-w-0">
-                      <h3 className="text-title font-bold text-white line-clamp-1 mb-1 [overflow-wrap:anywhere]" title={modlist.title}>{modlist.title}</h3>
-                      <CardDescription raw={modlist.description} language={language} fallback={t.gallery.noDescription} />
-                      {modlist.tags && modlist.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mb-3">
-                          {modlist.tags.slice(0, 4).map((tag) => (
-                            <span key={tag} className="text-caption px-1.5 py-0.5 rounded border max-w-full truncate" title={tag}
-                              style={tag.toLowerCase().includes('anniversary') || tag === 'AE'
-                                ? { background: 'rgba(245,158,11,0.08)', color: '#f59e0b', borderColor: 'rgba(245,158,11,0.25)' }
-                                : { background: '#222222', color: '#aaaaaa', borderColor: '#303030' }}>{tag}</span>
-                          ))}
-                          {modlist.tags.length > 4 && <span className="text-caption px-1 py-0.5 rounded bg-[#222222] text-[#666666] tabular-nums">+{fmtNum(modlist.tags.length - 4, language)}</span>}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-2 border-t border-[#2e2e2e] flex flex-col gap-2">
-                      <div className="grid grid-cols-2 gap-2 text-body">
-                        <div className="bg-[#1e1e1e] p-1.5 rounded border border-[#2e2e2e] min-w-0 tabular-nums">
-                          <span className="text-[#666666] block text-caption uppercase tracking-wider truncate">{t.gallery.statDl}</span>
-                          <span className="text-[#38bdf8] font-bold whitespace-nowrap">{dlSize > 0 ? formatBytes(dlSize) : '—'}</span>
-                          {archCount > 0 && <span className="text-[#666666] text-caption block truncate">({fillText(`{n} ${t.gallery.archivesCount}`, { n: archCount }, language)})</span>}
-                        </div>
-                        <div className="bg-[#1e1e1e] p-1.5 rounded border border-[#2e2e2e] min-w-0 tabular-nums">
-                          <span className="text-[#666666] block text-caption uppercase tracking-wider truncate">{t.gallery.statInstalled}</span>
-                          <span className="text-[#4ade80] font-bold whitespace-nowrap">{instSize > 0 ? formatBytes(instSize) : '—'}</span>
-                          <span className="text-[#666666] text-caption block truncate">{t.gallery.installedSize}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-1">
-                        <button type="button" onClick={() => setDetailModlist(modlist)}
-                          className="flex-1 min-w-0 py-2 px-3 rounded-lg bg-[#222222] hover:bg-[#333333] border border-[#333333] text-[#dddddd] hover:text-white text-body font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-                          <span>ℹ️</span><span>{t.gallery.detailsBtn || 'Infos'}</span>
-                        </button>
-                        {modlist.links?.download && (
-                          <button type="button" onClick={() => onInstall(modlist)}
-                            className="flex-1 min-w-0 py-2 px-3 rounded-lg bg-[#0369a1] hover:bg-[#075985] border border-[#0369a1] text-white text-body font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-                            <span>⬇️</span><span>{t.gallery.installBtn}</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                  </span>
+                  <span className="block px-3 pt-2.5 text-title font-bold text-[var(--text-strong)] truncate">{modlist.title}</span>
+                  <span className="block px-3 pb-2.5 text-meta text-[var(--text-muted)] truncate tabular-nums">{instSize > 0 ? `${formatBytes(instSize)} · ${t.gallery.statInstalled}` : modlist.author}</span>
+                </button>
               );
             })}
           </div>
         )}
       </div>
 
-      {/* ── Detail Modal ─────────────────────────────── */}
+      {/* ── Détail : fenêtre née de la carte ── */}
       {detailModlist && (
         <DetailModal
+          key={detailModlist.title}
+          origin={originRef.current}
           onInstall={onInstall}
           modlist={detailModlist}
-          onClose={() => setDetailModlist(null)}
+          onClose={() => { setDetailModlist(null); const o = originRef.current; setTimeout(() => o?.focus({ preventScroll: true }), 0); }}
         />
       )}
+      </div>
     </div>
   );
 };

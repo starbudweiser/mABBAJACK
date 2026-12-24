@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
+import { fadeClose } from './Fx';
+import { Icon } from './Icon';
 import { getApiBaseUrl } from '../services/api';
 import { useI18n } from '../locales';
 import { useEscapeKey } from '../design';
@@ -35,7 +37,9 @@ export const ManualDownloadModal: React.FC<ManualDownloadModalProps> = ({
   onScanDownloads,
   isScanning,
 }) => {
-  useEscapeKey(onClose, isOpen);
+  const veilRef = useRef<HTMLDivElement>(null);
+  const close = () => fadeClose(veilRef.current, onClose);
+  useEscapeKey(close, isOpen);
   const { language } = useI18n();
   const ui = MANUAL_UI[language] ?? MANUAL_UI.fr;
   const isFr = language === 'fr';
@@ -109,54 +113,52 @@ export const ManualDownloadModal: React.FC<ManualDownloadModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#181818] border border-[#2e2e2e] rounded-2xl max-w-4xl w-full h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-fadeIn">
+    <div ref={veilRef} className="fx-voile fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl max-w-4xl w-full h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-fadeIn">
         {/* Header */}
-        <div className="p-4 bg-[#181818] border-b border-[#2e2e2e] flex items-center justify-between gap-3">
+        <div className="p-4 bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-[#0369a1]/20 border border-[#0ea5e9]/40 flex items-center justify-center text-[#38bdf8] text-lg">
-              📥
-            </div>
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-[#0369a1]/20 border border-[#0ea5e9]/40 flex items-center justify-center text-[var(--accent-text)] text-lg"><Icon n="download" /></div>
             <div className="min-w-0">
-              <h2 className="text-title font-bold text-white flex items-center gap-2 flex-wrap">
+              <h2 className="text-title font-bold text-[var(--text-strong)] flex items-center gap-2 flex-wrap">
                 <span>{ui.title}</span>
-                <span className="text-caption font-mono px-2 py-0.5 rounded-full bg-[#ef4444]/20 text-[#f87171] border border-[#ef4444]/30 whitespace-nowrap tabular-nums">
+                <span className="text-caption font-mono px-2 py-0.5 rounded-full bg-[#ef4444]/20 text-[var(--danger-soft)] border border-[#ef4444]/30 whitespace-nowrap tabular-nums">
                   {fillText(ui.missingCount, { n: missingArchives.length, size: fmtBytes(totalMissingSize, language) }, language)}
                 </span>
               </h2>
-              <p className="text-meta text-[#8f8f8f]">{ui.subtitle}</p>
-              <p className="text-meta text-[#8f8f8f] mt-1">{ui.nxmHint}</p>
+              <p className="text-meta text-[var(--text-muted)]">{ui.subtitle}</p>
+              <p className="text-meta text-[var(--text-muted)] mt-1">{ui.nxmHint}</p>
               {nxmOwner && !nxmOwner.isDefault && (
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
-                  <p className="text-meta text-[#f59e0b] [overflow-wrap:anywhere]">{fillText(ui.nxmOther, { app: nxmOwner.current || '?' }, language)}</p>
-                  <button onClick={claimNxm} className="text-meta px-2 py-0.5 rounded border border-[#f59e0b] text-[#f59e0b] hover:bg-[#f59e0b]/10">{ui.nxmClaim}</button>
+                  <p className="text-meta text-[var(--warning-soft)] [overflow-wrap:anywhere]">{fillText(ui.nxmOther, { app: nxmOwner.current || '?' }, language)}</p>
+                  <button onClick={claimNxm} className="text-meta px-2 py-0.5 rounded border border-[#f59e0b] text-[var(--warning-soft)] hover:bg-[#f59e0b]/10">{ui.nxmClaim}</button>
                 </div>
               )}
               {nxmStatus && (
-                <p className={`text-meta mt-1 ${nxmStatus.kind === 'error' ? 'text-[#f87171]' : nxmStatus.kind === 'success' ? 'text-[#4ade80]' : 'text-[#0ea5e9]'} [overflow-wrap:anywhere]`}>{nxmStatus.text}</p>
+                <p className={`text-meta mt-1 ${nxmStatus.kind === 'error' ? 'text-[var(--danger-soft)]' : nxmStatus.kind === 'success' ? 'text-[var(--success-soft)]' : 'text-[var(--accent-text)]'} [overflow-wrap:anywhere]`}>{nxmStatus.text}</p>
               )}
             </div>
           </div>
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             aria-label={ui.close}
-            className="w-8 h-8 shrink-0 rounded-lg bg-[#222222] hover:bg-[#303030] text-[#8f8f8f] hover:text-white flex items-center justify-center text-body-lg transition-colors cursor-pointer"
+            className="w-8 h-8 shrink-0 rounded-lg bg-[var(--surface-raised)] hover:bg-[var(--control-hover)] text-[var(--text-muted)] hover:text-[var(--text-strong)] flex items-center justify-center text-body-lg transition-colors cursor-pointer"
           >
-            ✕
+            <Icon n="cross" />
           </button>
         </div>
 
         {/* Toolbar & Filter */}
-        <div className="p-3 bg-[#181818] border-b border-[#2e2e2e] flex flex-wrap items-center justify-between gap-3">
+        <div className="p-3 bg-[var(--surface)] border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex-1 min-w-[240px]">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={ui.search}
-              className="w-full h-8 px-3 bg-[#1a1a1a] border border-[#2e2e2e] rounded-lg text-body text-white placeholder-[#666666] focus:outline-none focus:border-[#0ea5e9]"
+              className="w-full h-8 px-3 bg-[var(--bg-sunken)] border border-[var(--border)] rounded-lg text-body text-[var(--text-strong)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--focus-ring)]"
             />
           </div>
 
@@ -165,9 +167,9 @@ export const ManualDownloadModal: React.FC<ManualDownloadModalProps> = ({
               type="button"
               onClick={onScanDownloads}
               disabled={isScanning}
-              className="h-8 px-3 bg-[#262626] hover:bg-[#404040] border border-[#444444] text-white rounded-lg text-body font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="h-8 px-3 bg-[var(--control)] hover:bg-[var(--control-strong)] border border-[var(--border-strong)] text-[var(--text-strong)] rounded-lg text-body font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
-              <span>🔄</span>
+              <span><Icon n="refresh" /></span>
               <span>{isScanning ? ui.scanning : ui.verify}</span>
             </button>
 
@@ -175,9 +177,9 @@ export const ManualDownloadModal: React.FC<ManualDownloadModalProps> = ({
               type="button"
               onClick={handleCopyPath}
               disabled={!downloadsPath}
-              className="h-8 px-3 bg-[#1e1e1e] hover:bg-[#2c2c2c] border border-[#333333] text-[#aaaaaa] hover:text-white rounded-lg text-body font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="h-8 px-3 bg-[var(--surface-raised)] hover:bg-[var(--control)] border border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-strong)] rounded-lg text-body font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
-              <span>📋</span>
+              <span><Icon n="clipboard" /></span>
               <span>{ui.copyPath}</span>
             </button>
           </div>
@@ -190,13 +192,13 @@ export const ManualDownloadModal: React.FC<ManualDownloadModalProps> = ({
             <div className="h-full flex flex-col items-center justify-center text-center p-8">
               {missingArchives.length === 0 ? (
                 <>
-                  <span className="text-3xl mb-2">🎉</span>
-                  <h3 className="text-title font-bold text-white">{ui.allReady}</h3>
+                  <span className="text-3xl mb-2"><Icon n="spark" /></span>
+                  <h3 className="text-title font-bold text-[var(--text-strong)]">{ui.allReady}</h3>
                 </>
               ) : (
                 <>
-                  <p className="text-body text-[#aaaaaa] [overflow-wrap:anywhere]">{ui.noMatch}</p>
-                  <button type="button" onClick={() => setSearch('')} className="mt-3 h-8 px-3 bg-[#262626] hover:bg-[#333333] border border-[#444444] text-[#dddddd] hover:text-white rounded-lg text-body font-semibold cursor-pointer transition-colors">
+                  <p className="text-body text-[var(--text-muted)] [overflow-wrap:anywhere]">{ui.noMatch}</p>
+                  <button type="button" onClick={() => setSearch('')} className="mt-3 h-8 px-3 bg-[var(--control)] hover:bg-[var(--control-hover)] border border-[var(--border-strong)] text-[var(--text)] hover:text-[var(--text-strong)] rounded-lg text-body font-semibold cursor-pointer transition-colors">
                     {ui.showAll}
                   </button>
                 </>
@@ -209,35 +211,35 @@ export const ManualDownloadModal: React.FC<ManualDownloadModalProps> = ({
               return (
                 <div
                   key={(archive.Hash || '') + archive.Name}
-                  className={`sc-selectable !cursor-default bg-[#181818] border ${isGame ? 'border-[#f59e0b]/40' : 'border-[#2e2e2e]'} rounded-xl p-3 flex items-center justify-between gap-4 [content-visibility:auto] [contain-intrinsic-size:auto_64px]`}
+                  className={`sc-selectable !cursor-default bg-[var(--surface)] border ${isGame ? 'border-[#f59e0b]/40' : 'border-[var(--border)]'} rounded-xl p-3 flex items-center justify-between gap-4 [content-visibility:auto] [contain-intrinsic-size:auto_64px]`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-body-lg font-semibold text-white truncate min-w-0" title={archive.Name}>{archive.Name}</span>
-                      <span className="text-caption font-mono px-2 py-0.5 rounded bg-[#262626] text-[#aaaaaa] shrink-0 whitespace-nowrap tabular-nums">
+                      <span className="text-body-lg font-semibold text-[var(--text-strong)] truncate min-w-0" title={archive.Name}>{archive.Name}</span>
+                      <span className="text-caption font-mono px-2 py-0.5 rounded bg-[var(--control)] text-[var(--text-muted)] shrink-0 whitespace-nowrap tabular-nums">
                         {fmtBytes(archive.Size, language)}
                       </span>
                       {isGame && (
-                        <span className="text-caption font-semibold px-2 py-0.5 rounded bg-[#f59e0b]/20 text-[#fbbf24] border border-[#f59e0b]/40 shrink-0 whitespace-nowrap">
-                          🎮 {ui.gameFile}
+                        <span className="text-caption font-semibold px-2 py-0.5 rounded bg-[#f59e0b]/20 text-[var(--warning-soft)] border border-[#f59e0b]/40 shrink-0 whitespace-nowrap">
+                          <Icon n="game" /> {ui.gameFile}
                         </span>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3 text-meta text-[#666666] mt-1">
+                    <div className="flex flex-wrap items-center gap-3 text-meta text-[var(--text-muted)] mt-1">
                       {archive.Hash && (
-                        <span className="font-mono text-caption text-[#666666]">
+                        <span className="font-mono text-caption text-[var(--text-muted)]">
                           Hash{colon(language)} {archive.Hash.slice(0, 16)}…
                         </span>
                       )}
                       {archive.State?.ModID && (
-                        <span>Mod ID{colon(language)} <strong className="text-[#aaaaaa]">{archive.State.ModID}</strong></span>
+                        <span>Mod ID{colon(language)} <strong className="text-[var(--text-muted)]">{archive.State.ModID}</strong></span>
                       )}
                       {archive.State?.FileID && (
-                        <span>File ID{colon(language)} <strong className="text-[#aaaaaa]">{archive.State.FileID}</strong></span>
+                        <span>File ID{colon(language)} <strong className="text-[var(--text-muted)]">{archive.State.FileID}</strong></span>
                       )}
                       {archive.State?.Author && (
-                        <span className="[overflow-wrap:anywhere]">{ui.author}{colon(language)} <strong className="text-[#aaaaaa]">{archive.State.Author}</strong></span>
+                        <span className="[overflow-wrap:anywhere]">{ui.author}{colon(language)} <strong className="text-[var(--text-muted)]">{archive.State.Author}</strong></span>
                       )}
                     </div>
 
@@ -260,10 +262,10 @@ export const ManualDownloadModal: React.FC<ManualDownloadModalProps> = ({
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="h-8 px-3 min-w-0 bg-[#0369a1]/20 hover:bg-[#0369a1]/30 border border-[#0ea5e9]/50 text-[#38bdf8] rounded-lg text-body font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="h-8 px-3 min-w-0 bg-[#0369a1]/20 hover:bg-[#0369a1]/30 border border-[#0ea5e9]/50 text-[var(--accent-text)] rounded-lg text-body font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                           title={url}
                         >
-                          <span className="shrink-0">🔗</span>
+                          <span className="shrink-0"><Icon n="link" /></span>
                           <span className="truncate">{linkLabel(url)}</span>
                         </a>
                       ) : (
@@ -271,9 +273,9 @@ export const ManualDownloadModal: React.FC<ManualDownloadModalProps> = ({
                           href={`https://www.google.com/search?q=${encodeURIComponent(archive.Name + ' Skyrim mod')}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="h-8 px-3 bg-[#262626] hover:bg-[#303030] text-[#aaaaaa] hover:text-white rounded-lg text-body font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="h-8 px-3 bg-[var(--control)] hover:bg-[var(--control-hover)] text-[var(--text-muted)] hover:text-[var(--text-strong)] rounded-lg text-body font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          <span>🔍</span>
+                          <span><Icon n="search" /></span>
                           <span>{ui.googleSearch}</span>
                         </a>
                       )}
@@ -286,16 +288,16 @@ export const ManualDownloadModal: React.FC<ManualDownloadModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-3 bg-[#181818] border-t border-[#2e2e2e] flex items-center justify-between gap-3">
-          <div className="text-meta text-[#666666] flex items-center gap-2 min-w-0">
-            <span className="shrink-0">💡</span>
+        <div className="p-3 bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-between gap-3">
+          <div className="text-meta text-[var(--text-muted)] flex items-center gap-2 min-w-0">
+            <span className="shrink-0"><Icon n="bulb" /></span>
             <span>{ui.footer}</span>
           </div>
 
           <button
             type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 shrink-0 bg-[#222222] hover:bg-[#303030] text-white rounded-lg text-body font-semibold transition-colors cursor-pointer"
+            onClick={close}
+            className="px-4 py-1.5 shrink-0 bg-[var(--surface-raised)] hover:bg-[var(--control-hover)] text-[var(--text-strong)] rounded-lg text-body font-semibold transition-colors cursor-pointer"
           >
             {ui.close}
           </button>

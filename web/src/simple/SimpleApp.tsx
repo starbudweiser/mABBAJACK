@@ -48,15 +48,15 @@ export const SimpleApp: React.FC = () => {
   const reachable = (s: Step) => (s === 'choose' ? !installing || done : s === 'prepare' ? !!m.parsedFile && (!installing || done) : installing);
 
   return (
-    <div {...dropProps} className="w-screen h-screen flex flex-col bg-[#181818] text-[#dddddd] overflow-hidden font-sans select-text relative">
+    <div {...dropProps} className="w-screen h-screen flex flex-col bg-[var(--surface)] text-[var(--text)] overflow-hidden font-sans select-text relative">
       {isDragging && <DropOverlay />}
       {m.galleryDownload && <GalleryDownloadOverlay download={m.galleryDownload} />}
       {m.importProgress && <ImportProgress state={m.importProgress} />}
 
-      <header className="h-14 px-4 bg-[#181818] border-b border-[#2e2e2e] flex items-center justify-between gap-3 select-none flex-shrink-0">
+      <header className="h-14 px-4 bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-between gap-3 select-none flex-shrink-0">
         <div className="flex items-center gap-2 flex-shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-[#0369a1] flex items-center justify-center text-white">⚡</div>
-          <span className="text-title font-extrabold text-white tracking-wide">mABBAJACK</span>
+          <div className="w-7 h-7 rounded-lg bg-[var(--accent-fill)] flex items-center justify-center text-white">⚡</div>
+          <span className="text-title font-extrabold text-[var(--text-strong)] tracking-wide">mABBAJACK</span>
         </div>
 
         <nav className="flex items-center gap-1 min-w-0" aria-label={ui.stepsLabel}>
@@ -64,9 +64,9 @@ export const SimpleApp: React.FC = () => {
             const active = s === step;
             return (
               <React.Fragment key={s}>
-                {i > 0 && <span className="text-[#444444]">›</span>}
+                {i > 0 && <span className="text-[var(--text-subtle)]">›</span>}
                 <button type="button" disabled={!reachable(s) && !active} onClick={() => setStep(s)} aria-current={active ? 'step' : undefined}
-                  className={`px-3 py-1.5 rounded-md text-body font-medium whitespace-nowrap transition-colors ${active ? 'bg-[#35353a] text-white font-semibold' : reachable(s) ? 'text-[#aaaaaa] hover:text-white hover:bg-[#2c2c31] cursor-pointer' : 'text-[#555555] cursor-default'}`}>
+                  className={`px-3 py-1.5 rounded-md text-body font-medium whitespace-nowrap transition-colors ${active ? 'bg-[var(--surface-selected)] text-[var(--text-strong)] font-semibold' : reachable(s) ? 'text-[var(--text-muted)] hover:text-[var(--text-strong)] hover:bg-[var(--control)] cursor-pointer' : 'text-[var(--text-subtle)] cursor-default'}`}>
                   <span className="font-mono mr-1.5 opacity-70">{i + 1}</span>{labels[s]}
                 </button>
               </React.Fragment>

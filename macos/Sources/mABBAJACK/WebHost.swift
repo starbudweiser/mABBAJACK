@@ -49,6 +49,7 @@ final class WebHost: NSObject, WKUIDelegate, WKNavigationDelegate, WKDownloadDel
             let screensJS = (try? JSONSerialization.data(withJSONObject: screens)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
             let js = """
             window.mabbajackScreens = \(screensJS);
+            window.mabbajackTitlebar = true;
             window.pywebview = { api: {
               set_ui_mode: function (m) { window.webkit.messageHandlers.setUiMode.postMessage(String(m)); },
               set_dock_progress: function (p) { window.webkit.messageHandlers.dockProgress.postMessage(p === null || p === undefined ? -1 : Number(p)); }
@@ -57,6 +58,7 @@ final class WebHost: NSObject, WKUIDelegate, WKNavigationDelegate, WKDownloadDel
             config.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
             config.userContentController.add(self, name: "setUiMode")
             config.userContentController.add(self, name: "dockProgress")
+            config.userContentController.add(self, name: "dragWindow")
         }
         webView.uiDelegate = self
         webView.navigationDelegate = self
@@ -79,6 +81,10 @@ final class WebHost: NSObject, WKUIDelegate, WKNavigationDelegate, WKDownloadDel
 
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
         switch message.name {
+        case "dragWindow":
+            guard let window = webView.window else { break }
+            if message.body as? String == "zoom" { window.performZoom(nil) }
+            else if let event = NSApp.currentEvent { window.performDrag(with: event) }
         case "setUiMode": if let m = message.body as? String { bridge?.setUiMode(m) }
         case "dockProgress":
             if let p = (message.body as? NSNumber)?.doubleValue { bridge?.setDockProgress(p < 0 ? nil : max(0, min(100, Int(p.rounded())))) }

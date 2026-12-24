@@ -6,7 +6,6 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
   /* Taille des textes fixe : 110 % (règle Socle). Seuls les textes sont agrandis. */
   --text-scale: 1.1;
 }
@@ -15,8 +14,8 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   font-size: calc(12px * var(--text-scale));
-  background-color: #181818;
-  color: #dddddd;
+  background-color: var(--bg);
+  color: var(--text);
   user-select: none;
   -webkit-font-smoothing: antialiased;
 }
@@ -26,23 +25,12 @@ input, textarea, select, [contenteditable] {
   -webkit-user-select: text !important;
 }
 
-/* Custom scrollbars matching macOS subtle dark scrollbars */
+/* Aucun ascenseur visible : le défilement reste (trackpad, molette, clavier) */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  display: none;
 }
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #262626;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #404040;
+* {
+  scrollbar-width: none;
 }
 
 /* Glassmorphism utilities */

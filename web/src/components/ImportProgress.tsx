@@ -35,17 +35,17 @@ export const ImportProgress: React.FC<{ state: ImportProgressState }> = ({ state
       aria-label={ui.title}
       id="import-progress-dialog"
     >
-      <div className="w-[min(30rem,90vw)] bg-[#181818] border border-[#2e2e2e] rounded-xl shadow-2xl p-6">
-        <h2 className="text-title font-bold text-white mb-1">{ui.title}</h2>
-        <p className="text-meta text-[#8f8f8f] font-mono truncate mb-4" title={state.fileName}>{state.fileName}</p>
+      <div className="w-[min(30rem,90vw)] bg-[var(--surface)] border border-[var(--border)] rounded-xl shadow-2xl p-6">
+        <h2 className="text-title font-bold text-[var(--text-strong)] mb-1">{ui.title}</h2>
+        <p className="text-meta text-[var(--text-muted)] font-mono truncate mb-4" title={state.fileName}>{state.fileName}</p>
 
-        <div className="flex items-center justify-between text-body text-[#dddddd] mb-1.5">
+        <div className="flex items-center justify-between text-body text-[var(--text)] mb-1.5">
           <span className="min-w-0 truncate">{uploading ? ui.uploading : ui.analyzing}</span>
-          <span className="font-mono font-bold text-[#38bdf8] tabular-nums shrink-0">{pct !== null ? `${pct} %` : '…'}</span>
+          <span className="font-mono font-bold text-[var(--accent-text)] tabular-nums shrink-0">{pct !== null ? `${pct} %` : '…'}</span>
         </div>
 
         <div
-          className="h-2.5 rounded-full bg-[#181818] border border-[#2e2e2e] overflow-hidden"
+          className="h-2.5 rounded-full bg-[var(--surface)] border border-[var(--border)] overflow-hidden"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -53,20 +53,20 @@ export const ImportProgress: React.FC<{ state: ImportProgressState }> = ({ state
         >
           {pct !== null ? (
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#0369a1] to-[#0369a1] transition-[width] duration-300"
+              className="h-full rounded-full bg-gradient-to-r from-[var(--accent-fill)] to-[var(--accent-fill)] transition-[width] duration-300"
               style={{ width: `${pct}%` }}
             />
           ) : (
-            <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-[#0369a1] to-[#0369a1] sc-indeterminate" />
+            <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-[var(--accent-fill)] to-[var(--accent-fill)] sc-indeterminate" />
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 text-caption text-[#666666] font-mono mt-2 tabular-nums">
+        <div className="flex items-center justify-between gap-2 text-caption text-[var(--text-muted)] font-mono mt-2 tabular-nums">
           <span>{uploading && state.total > 0 ? `${fmtBytes(state.sent, language)} / ${fmtBytes(state.total, language)}` : ''}</span>
           <span>{ui.elapsed.replace('{s}', String(seconds))}</span>
         </div>
 
-        {!uploading && <p className="text-body text-[#aaaaaa] mt-3 leading-relaxed">{ui.analyzingHint}</p>}
+        {!uploading && <p className="text-body text-[var(--text-muted)] mt-3 leading-relaxed">{ui.analyzingHint}</p>}
       </div>
       
     </div>

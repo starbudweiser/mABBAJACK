@@ -2,6 +2,26 @@
 
 Notes de version / release notes (EN + FR). Translations in IT and ES: see the Nexus Mods page.
 
+## 3.0.0
+
+**English**
+
+- New interface: one window with a sidebar (Modlists, Setup, Progress, Inspector, Settings) replaces the Simple and Expert modes. The detailed views are now under "Advanced options" in Settings.
+- Simpler modlist cards: picture, name and size. Click one and it grows into its full sheet.
+- Dark and light (sand) themes, a "Large text" option, coloured vector icons instead of emojis, and new animations that follow the macOS "Reduce motion" setting.
+- The install now says when an extraction failed, when a game file is the wrong version and when the Nexus API key has expired. Pausing no longer triggers an extraction timeout.
+- Optional plugins follow the list's load order, the list's INI files are saved in profile-ini/, and the README explains the install in your language.
+- Security: a modlist can no longer write outside the install folder, and the API key is hidden by default.
+
+**Français**
+
+- Nouvelle interface : une seule fenêtre avec une barre latérale (Modlists, Préparation, Progression, Inspecteur, Paramètres) remplace les modes Simple et Expert. Les vues détaillées sont sous « Options avancées » dans les Paramètres.
+- Cartes de modlists simplifiées : image, nom et taille. Un clic agrandit la carte en fiche complète.
+- Thèmes sombre et clair (sable), option « Grand texte », icônes vectorielles en couleur à la place des emojis, et nouvelles animations qui suivent le réglage macOS « Réduire les animations ».
+- L'installation signale les extractions en échec, les fichiers du jeu d'une autre version et une clé API Nexus expirée. Une pause ne fait plus expirer l'extraction.
+- Les plugins optionnels suivent l'ordre de chargement de la liste, ses fichiers INI sont rangés dans profile-ini/, et le README explique l'installation dans votre langue.
+- Sécurité : une modlist ne peut plus écrire hors du dossier d'installation, et la clé API est masquée par défaut.
+
 ## 2.0.7
 
 **English**

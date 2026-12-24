@@ -3,6 +3,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { userPath } from './paths.js';
 import os from 'os';
 
 // ──────────────────────────────────────────────────────────
@@ -150,7 +151,7 @@ export function autoDetectGameDirs(gameName, deep = false) {
 /** Dossiers où chercher les fichiers du jeu (chemin utilisateur en premier). */
 export function gameSearchDirs(a, gamePath, deep = false) {
   const dirs = [];
-  if (gamePath && String(gamePath).trim()) dirs.push(path.resolve(String(gamePath).trim()));
+  if (gamePath && String(gamePath).trim()) { try { dirs.push(userPath(gamePath)); } catch { /* chemin relatif : ignoré */ } }
   for (const d of autoDetectGameDirs(a?.State?.Game, deep)) if (!dirs.includes(d)) dirs.push(d);
   return dirs;
 }

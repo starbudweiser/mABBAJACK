@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeLog } from './logger.js';
 import { GAME_EXES, isGameRoot, detectSkyrimAtPath } from './gamefiles.js';
-import { detectGameRootFolders } from './paths.js';
+import { userPath, detectGameRootFolders } from './paths.js';
 import { loadRawModlist } from './modprofile.js';
 import { installDirName } from './update.js';
 import { nexusFetch, getNexusDownloadUrl } from './nexus.js';
@@ -64,7 +64,7 @@ export const installHasGame = (installDir) => !!installDir && isGameRoot(install
 export function resolveTarget({ installDir, gamePath, carriesGame }) {
   if (installDir && installHasGame(installDir)) return { dir: installDir, kind: 'install', exists: true };
   if (installDir && carriesGame) return { dir: installDir, kind: 'install', exists: false };
-  const game = typeof gamePath === 'string' && gamePath.trim() ? path.resolve(gamePath.trim()) : '';
+  const game = typeof gamePath === 'string' && gamePath.trim() ? userPath(gamePath) : '';
   if (game && detectSkyrimAtPath(game).found) return { dir: game, kind: 'game', exists: true };
   return null;
 }
@@ -85,7 +85,7 @@ const bottleInfo = (b) => (b ? { name: b.name, kind: b.kind, path: b.path } : nu
 /** Dossier d'installation de la liste : sous-dossier de READY TO PLAY (même règle que l'installation). */
 export function installDirFor({ destPath, modlistName, update }) {
   if (typeof destPath !== 'string' || !destPath.trim()) return '';
-  const base = path.resolve(destPath.trim());
+  const base = userPath(destPath);
   const updateDir = update && typeof update.dir === 'string' ? path.resolve(update.dir) : null;
   return updateDir && path.dirname(updateDir) === base ? updateDir : path.join(base, installDirName(modlistName));
 }

@@ -59,17 +59,17 @@ export const ChooseStep: React.FC = () => {
     const sv = String((x as unknown as { skyrimVersion?: string }).skyrimVersion || '').toLowerCase();
     if ((sv !== 'se' && sv !== 'ae') || (game.edition !== 'SE' && game.edition !== 'AE')) return null;
     return sv.toUpperCase() === game.edition
-      ? { text: ui.compatible, cls: 'bg-[#0c3a52] text-[#38bdf8] border-[#0369a1]' }
-      : { text: sv === 'ae' ? ui.needsAE : ui.needsSE, cls: 'bg-[#3f2a0c]/40 text-[#fbbf24] border-[#f59e0b]/40' };
+      ? { text: ui.compatible, cls: 'bg-[var(--surface-selected)] text-[var(--accent-text)] border-[var(--accent-fill)]' }
+      : { text: sv === 'ae' ? ui.needsAE : ui.needsSE, cls: 'bg-[#3f2a0c]/40 text-[var(--warning-soft)] border-[#f59e0b]/40' };
   };
 
   return (
     <div className="flex-1 overflow-y-auto p-6 select-text">
       <div className="max-w-5xl mx-auto flex flex-col gap-4">
         <div>
-          <h2 className="text-display font-bold text-white">{ui.chooseTitle}</h2>
-          <p className="text-body-lg text-[#aaaaaa] mt-1">{ui.chooseSubtitle}</p>
-          <p className="text-meta text-[#8f8f8f] mt-1">
+          <h2 className="text-display font-bold text-[var(--text-strong)]">{ui.chooseTitle}</h2>
+          <p className="text-body-lg text-[var(--text-muted)] mt-1">{ui.chooseSubtitle}</p>
+          <p className="text-meta text-[var(--text-muted)] mt-1">
             {game.found ? fillText(ui.gameLine, { edition: game.edition }, language) : game.loaded ? ui.noGameLine : ''}
           </p>
         </div>
@@ -77,24 +77,24 @@ export const ChooseStep: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3">
           <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={ui.search}
             className={`${inputField} max-w-sm font-sans`} />
-          <label className="flex items-center gap-2 text-body text-[#aaaaaa]">
+          <label className="flex items-center gap-2 text-body text-[var(--text-muted)]">
             {ui.sortLabel}
             <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)} className={`${inputField} font-sans w-auto py-1.5`}>
               {SORTS.map((k) => <option key={k} value={k}>{sortText[k]}</option>)}
             </select>
           </label>
-          <label className="flex items-center gap-2 text-body text-[#aaaaaa] cursor-pointer select-none">
-            <input type="checkbox" checked={hideNsfw} className="accent-[#0ea5e9]"
+          <label className="flex items-center gap-2 text-body text-[var(--text-muted)] cursor-pointer select-none">
+            <input type="checkbox" checked={hideNsfw} className="accent-[var(--accent-fill)]"
               onChange={(e) => { setHideNsfw(e.target.checked); localStorage.setItem('mabbajack_gallery_hide_nsfw', e.target.checked ? '1' : '0'); }} />
             {ui.hideNsfw}
           </label>
           <button type="button" className={`${btn.ghost} ml-auto`} onClick={m.pickNativeWabbajackFile}>📁 {ui.openFile}</button>
         </div>
 
-        {m.isLoadingModlists && !list.length && <p className="text-body-lg text-[#8f8f8f] py-10 text-center">{ui.loading}</p>}
+        {m.isLoadingModlists && !list.length && <p className="text-body-lg text-[var(--text-muted)] py-10 text-center">{ui.loading}</p>}
         {!m.isLoadingModlists && !list.length && (
           <div className="py-10 flex flex-col items-center gap-3 text-center">
-            <p className="text-body-lg text-[#8f8f8f] [overflow-wrap:anywhere]">{ui.none}</p>
+            <p className="text-body-lg text-[var(--text-muted)] [overflow-wrap:anywhere]">{ui.none}</p>
             {(search.trim() !== '' || hideNsfw) && m.galleryModlists.length > 0 && (
               <button type="button" className={btn.secondary}
                 onClick={() => { setSearch(''); setHideNsfw(false); localStorage.setItem('mabbajack_gallery_hide_nsfw', '0'); }}>{ui.showAll}</button>
@@ -108,18 +108,18 @@ export const ChooseStep: React.FC = () => {
             const total = (dl?.SizeOfArchives || 0) + (dl?.SizeOfInstalledFiles || 0);
             const b = badge(x);
             return (
-              <div key={`${x.repositoryName}-${x.title}`} className="sc-selectable !cursor-default bg-[#222222] border border-[#2e2e2e] rounded-xl overflow-hidden flex flex-col min-w-0">
-                <div className="aspect-video bg-[#181818]">
+              <div key={`${x.repositoryName}-${x.title}`} className="sc-selectable !cursor-default bg-[var(--surface-raised)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col min-w-0">
+                <div className="aspect-video bg-[var(--surface)]">
                   {x.links?.image && <img src={x.links.image} alt="" loading="lazy" className="w-full h-full object-cover" />}
                 </div>
                 <div className="p-3 flex flex-col gap-2 flex-1">
                   <div className="min-w-0">
-                    <h3 className="text-body-lg font-bold text-white leading-tight line-clamp-2 [overflow-wrap:anywhere]" title={x.title}>{x.title}</h3>
-                    {x.author && <p className="text-meta text-[#8f8f8f] truncate" title={x.author}>{ui.by} {x.author}</p>}
+                    <h3 className="text-body-lg font-bold text-[var(--text-strong)] leading-tight line-clamp-2 [overflow-wrap:anywhere]" title={x.title}>{x.title}</h3>
+                    {x.author && <p className="text-meta text-[var(--text-muted)] truncate" title={x.author}>{ui.by} {x.author}</p>}
                   </div>
                   {b && <span className={`self-start max-w-full truncate text-caption font-semibold px-2 py-0.5 rounded border ${b.cls}`}>{b.text}</span>}
                   <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                    <span className="text-meta text-[#aaaaaa] min-w-0 truncate tabular-nums">{total ? `${fmtBytes(total, language, 'gb')} ${ui.onDisk}` : ''}</span>
+                    <span className="text-meta text-[var(--text-muted)] min-w-0 truncate tabular-nums">{total ? `${fmtBytes(total, language, 'gb')} ${ui.onDisk}` : ''}</span>
                     <button type="button" className={`${btn.primary} shrink-0`} onClick={() => m.installFromGallery(x)}>⬇️ {ui.install}</button>
                   </div>
                 </div>

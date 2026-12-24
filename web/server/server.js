@@ -12,7 +12,7 @@ import { buildOptions, loadRawModlist, readZipEntry } from './modprofile.js';
 import { inspectWabbajack as inspectWabbajackRaw } from './inspect.js';
 import { recordGameVersion, enrichCatalog } from './gameversions.js';
 import { locateWabbajack } from './locate.js';
-import { resolveDirectivePath, detectGameRootFolders, setGameRootFolders } from './paths.js';
+import { userPath, resolveDirectivePath, detectGameRootFolders, setGameRootFolders } from './paths.js';
 import { compareWithInstalled, readSnapshot, writeSnapshot, inferOptions } from './update.js';
 import { findUnusedDownloads, moveToTrash } from './cleanup.js';
 import { initLogger, writeLog, getLogInfo, tailLog } from './logger.js';
@@ -128,13 +128,10 @@ app.get('/api/health', (req, res) => {
 });
 
 app.post('/api/system/pick-folder', (req, res) => {
-  const title = (req.body.title || 'Sélectionnez un dossier').replace(/"/g, '\\"');
-  let defClause = '';
-  if (req.body.defaultPath && fs.existsSync(req.body.defaultPath)) {
-    defClause = `default location (POSIX file "${req.body.defaultPath.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}" as alias)`;
-  }
-  const script = `try\n  set chosen to (choose folder with prompt "${title}" ${defClause})\non error errMsg number errNum\n  if errNum is -128 then\n    return "CANCELLED"\n  end if\nend try\nreturn POSIX path of chosen`;
-  execFile('/usr/bin/osascript', ['-e', script], { timeout: 120000 }, (err, stdout) => {
+  const title = String(req.body.title || 'Sélectionnez un dossier');
+  const def = typeof req.body.defaultPath === 'string' && fs.existsSync(req.body.defaultPath) ? req.body.defaultPath : '';
+  const script = `on run argv\ntry\n  set t to item 1 of argv\n  if item 2 of argv is "" then\n    set chosen to (choose folder with prompt t)\n  else\n    set chosen to (choose folder with prompt t default location (POSIX file (item 2 of argv) as alias))\n  end if\non error errMsg number errNum\n  if errNum is -128 then\n    return "CANCELLED"\n  end if\nend try\nreturn POSIX path of chosen\nend run`;
+  execFile('/usr/bin/osascript', ['-e', script, title, def], { timeout: 120000 }, (err, stdout) => {
     if (err) return res.json({ cancelled: err.message.includes('-128'), path: null });
     const out = stdout.trim();
     res.json({ cancelled: out === 'CANCELLED', path: out === 'CANCELLED' ? null : out });
@@ -142,9 +139,9 @@ app.post('/api/system/pick-folder', (req, res) => {
 });
 
 app.post('/api/system/pick-file', (req, res) => {
-  const title = (req.body.title || 'Sélectionnez un fichier .wabbajack').replace(/"/g, '\\"');
-  const script = `try\n  set chosen to (choose file with prompt "${title}")\n  return POSIX path of chosen\non error errMsg number errNum\n  if errNum is -128 then\n    return "CANCELLED"\n  else\n    return "ERROR: " & errMsg\n  end if\nend try`;
-  execFile('/usr/bin/osascript', ['-e', script], { timeout: 120000 }, (err, stdout) => {
+  const title = String(req.body.title || 'Sélectionnez un fichier .wabbajack');
+  const script = `on run argv\ntry\n  set chosen to (choose file with prompt (item 1 of argv))\n  return POSIX path of chosen\non error errMsg number errNum\n  if errNum is -128 then\n    return "CANCELLED"\n  else\n    return "ERROR: " & errMsg\n  end if\nend try\nend run`;
+  execFile('/usr/bin/osascript', ['-e', script, title], { timeout: 120000 }, (err, stdout) => {
     if (err) return res.json({ cancelled: err.message.includes('-128'), path: null });
     const out = stdout.trim();
     if (out === 'CANCELLED') return res.json({ cancelled: true, path: null });
@@ -400,7 +397,7 @@ app.post('/api/wabbajack/compare-installed', async (req, res) => {
   }
   try {
     const raw = await loadRawModlist(filePath);
-    const r = await compareWithInstalled(filePath, path.resolve(destPath.trim()), { raw, previousFile });
+    const r = await compareWithInstalled(filePath, userPath(destPath), { raw, previousFile });
     // Options de l'installation existante (enregistrées, sinon déduites du disque) : reprises pour la mise à jour.
     // La détection des dossiers de jeu est globale : pas pendant une installation.
     if (r.installed && !currentInstallJob.active) {
@@ -650,7 +647,7 @@ app.post('/api/wabbajack/verify-downloads', async (req, res) => {
   function stripNexusSuffix(filename) {
     const ext = path.extname(filename);
     const stem = path.basename(filename, ext);
-    return stem.replace(/-d+(-[w.]+)*$/, '').replace(/-d+$/, '').toLowerCase();
+    return stem.replace(/-\d+(-[\w.]+)*$/, '').replace(/-\d+$/, '').toLowerCase();
   }
   function stripExt(filename) {
     return path.basename(filename, path.extname(filename)).toLowerCase();
@@ -684,6 +681,8 @@ app.post('/api/wabbajack/verify-downloads', async (req, res) => {
     if (isIgnorableGameFile(a)) { readyCount++; return { ...a, status: 'ready', sourceKind: 'game', ignored: true }; }
     if (isGameFileArchive(a)) {
       const r = resolveGameFileArchive(a, gamePath, downloadsExists ? downloadsPath : null);
+      // Présent mais d'une autre taille : autre version du jeu, ni prêt ni « introuvable »
+      if (r && !r.sizeMatches) return { ...a, status: 'missing', sourceKind: 'game', otherVersion: true, expectedPath: r.path };
       if (r) { readyCount++; return { ...a, status: 'ready', localPath: r.path, matchedAs: path.basename(r.path), sourceKind: 'game', sizeMatches: r.sizeMatches }; }
       return { ...a, status: 'missing', sourceKind: 'game', expectedPath: expectedGameFilePath(a, gamePath) };
     }
@@ -753,7 +752,7 @@ app.post('/api/downloads/unused', (req, res) => {
   const { downloadsPath, destPath } = req.body || {};
   if (typeof downloadsPath !== 'string' || !fs.existsSync(downloadsPath)) return res.status(400).json({ error: 'Dossier DOWNLOADS introuvable' });
   if (typeof destPath !== 'string' || !fs.existsSync(destPath)) return res.status(400).json({ error: 'Dossier READY TO PLAY introuvable' });
-  const r = findUnusedDownloads(path.resolve(downloadsPath), path.resolve(destPath));
+  const r = findUnusedDownloads(userPath(downloadsPath), userPath(destPath));
   // Sans liste connue, ou avec une installation sans état enregistré, tout paraîtrait inutilisé : rien n'est proposé
   if (!r.installs.length || r.legacy.length) { r.blocked = r.installs.length ? 'legacy' : 'no-install'; r.unused = []; r.totalSize = 0; }
   lastUnusedScan = new Set(r.unused.flatMap((u) => (u.meta ? [u.path, u.meta] : [u.path])));

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Icon } from './Icon';
 import { useI18n } from '../locales';
 import { fmtBytes, fmtNum } from '../locales/uiScreens';
 import { fillText } from '../locales/plural.ts';
@@ -36,9 +37,9 @@ const NameList: React.FC<{ title: string; items: React.ReactNode[]; total: numbe
   return (
     <details className="text-body">
       <summary className="cursor-pointer select-none [overflow-wrap:anywhere]" style={{ color }}>{title}</summary>
-      <ul className="mt-1 ml-4 flex flex-col gap-0.5 text-caption text-[#cccccc] max-h-64 overflow-y-auto">
+      <ul className="mt-1 ml-4 flex flex-col gap-0.5 text-caption text-[var(--text)] max-h-64 overflow-y-auto">
         {items.map((it, i) => <li key={i} className="[overflow-wrap:anywhere]">{it}</li>)}
-        {total > items.length && <li className="text-[#707070]">{more(total - items.length)}</li>}
+        {total > items.length && <li className="text-[var(--text-muted)]">{more(total - items.length)}</li>}
       </ul>
     </details>
   );
@@ -82,8 +83,8 @@ export const UpdateCard: React.FC<Props> = ({ filePath, destPath, value, onChang
   }, [filePath, destPath, previousFile, refresh]);
 
   if (!filePath || !destPath) return null;
-  if (loading) return <div className={card}><span className="text-body text-[#aaaaaa]">{ui.checking}</span></div>;
-  if (error) return <div className={card}><span className="text-body text-[#f87171] [overflow-wrap:anywhere]">{fill(ui.error, { msg: error })}</span></div>;
+  if (loading) return <div className={card}><span className="text-body text-[var(--text-muted)]">{ui.checking}</span></div>;
+  if (error) return <div className={card}><span className="text-body text-[var(--danger-soft)] [overflow-wrap:anywhere]">{fill(ui.error, { msg: error })}</span></div>;
   if (!result?.installed) return null;
 
   const inst = result.installed;
@@ -108,14 +109,14 @@ export const UpdateCard: React.FC<Props> = ({ filePath, destPath, value, onChang
   return (
     <div className={card}>
       <div className="flex items-center justify-between gap-2 min-w-0">
-        <span className={`${sectionLabel} min-w-0`}><span>🔄</span><span>{ui.title}</span></span>
+        <span className={`${sectionLabel} min-w-0`}><span><Icon n="refresh" /></span><span>{ui.title}</span></span>
         <span className={`${result.status === 'same' ? badge.green : badge.amber} shrink-0 max-w-[50%] truncate`} title={`v${result.version}`}>v{result.version}</span>
       </div>
       <div className="flex flex-col gap-1 text-body">
-        <span className="text-white font-semibold [overflow-wrap:anywhere]">{headline}</span>
-        {sameNumber && <span className="text-[#fbbf24]">{ui.sameVersionNumber}</span>}
-        <span className="text-caption text-[#aaaaaa] font-mono break-all">{fill(ui.installedIn, { dir: inst.dir })}</span>
-        <span className="text-caption text-[#aaaaaa]">
+        <span className="text-[var(--text-strong)] font-semibold [overflow-wrap:anywhere]">{headline}</span>
+        {sameNumber && <span className="text-[var(--warning-soft)]">{ui.sameVersionNumber}</span>}
+        <span className="text-caption text-[var(--text-muted)] font-mono break-all">{fill(ui.installedIn, { dir: inst.dir })}</span>
+        <span className="text-caption text-[var(--text-muted)]">
           {result.baseline === 'snapshot' ? ui.baseSnapshot
             : result.baseline === 'previous-wabbajack' ? fill(ui.basePrevious, { file: (result.previousFile || '').split('/').pop() || '' })
             : ui.baseDisk}
@@ -127,22 +128,22 @@ export const UpdateCard: React.FC<Props> = ({ filePath, destPath, value, onChang
           <NameList title={fill(ui.modsChanged, { n: diff.mods.changedCount })} total={diff.mods.changedCount} more={more} color="#fbbf24"
             items={diff.mods.changed.map((m) => (
               <span>
-                <span className="text-white">{m.name}</span>
-                <span className="text-[#707070]"> — +{fmtNum(m.added, language)} −{fmtNum(m.removed, language)} ~{fmtNum(m.changed, language)}</span>
+                <span className="text-[var(--text-strong)]">{m.name}</span>
+                <span className="text-[var(--text-muted)]"> — +{fmtNum(m.added, language)} −{fmtNum(m.removed, language)} ~{fmtNum(m.changed, language)}</span>
                 {(m.archivesBefore.length > 0 || m.archivesAfter.length > 0) && (
-                  <span className="block ml-3 text-[#888888] font-mono [overflow-wrap:anywhere]">{m.archivesBefore.join(', ') || '∅'} → {m.archivesAfter.join(', ') || '∅'}</span>
+                  <span className="block ml-3 text-[var(--text-muted)] font-mono [overflow-wrap:anywhere]">{m.archivesBefore.join(', ') || '∅'} → {m.archivesAfter.join(', ') || '∅'}</span>
                 )}
               </span>
             ))} />
           <NameList title={fill(ui.modsAdded, { n: diff.mods.addedCount })} total={diff.mods.addedCount} more={more} color="#4ade80"
-            items={diff.mods.added.map((m) => <span><span className="text-white">{m.name}</span><span className="text-[#707070]"> — {fmtNum(m.files, language)} · {fmtBytes(m.size, language)}</span></span>)} />
+            items={diff.mods.added.map((m) => <span><span className="text-[var(--text-strong)]">{m.name}</span><span className="text-[var(--text-muted)]"> — {fmtNum(m.files, language)} · {fmtBytes(m.size, language)}</span></span>)} />
           <NameList title={fill(ui.modsRemoved, { n: diff.mods.removedCount })} total={diff.mods.removedCount} more={more} color="#f87171"
-            items={diff.mods.removed.map((m) => <span><span className="text-white">{m.name}</span><span className="text-[#707070]"> — {fmtNum(m.files, language)}</span></span>)} />
-          <span className="text-caption text-[#aaaaaa]">{fill(ui.modsUnchanged, { n: diff.mods.unchangedCount })}</span>
-          <span className="text-caption text-[#aaaaaa]">{fill(ui.files, { a: diff.files.added, r: diff.files.removed, c: diff.files.changed, u: diff.files.unchanged })}</span>
+            items={diff.mods.removed.map((m) => <span><span className="text-[var(--text-strong)]">{m.name}</span><span className="text-[var(--text-muted)]"> — {fmtNum(m.files, language)}</span></span>)} />
+          <span className="text-caption text-[var(--text-muted)]">{fill(ui.modsUnchanged, { n: diff.mods.unchangedCount })}</span>
+          <span className="text-caption text-[var(--text-muted)]">{fill(ui.files, { a: diff.files.added, r: diff.files.removed, c: diff.files.changed, u: diff.files.unchanged })}</span>
           <NameList title={fill(ui.archives, { a: diff.archives.addedCount, size: fmtBytes(diff.archives.downloadSize, language), r: diff.archives.removedCount })}
             total={diff.archives.addedCount} more={more} color="#aaaaaa"
-            items={diff.archives.added.map((a) => <span className="font-mono">{a.name} <span className="text-[#707070]">({fmtBytes(a.size, language)})</span></span>)} />
+            items={diff.archives.added.map((a) => <span className="font-mono">{a.name} <span className="text-[var(--text-muted)]">({fmtBytes(a.size, language)})</span></span>)} />
         </div>
       )}
 
@@ -152,15 +153,15 @@ export const UpdateCard: React.FC<Props> = ({ filePath, destPath, value, onChang
           <button type="button" className={btn.secondary} onClick={adopt} title={ui.adoptHint}>{ui.adopt}</button>
         </div>
       )}
-      {adoptMsg && <span className="text-caption text-[#aaaaaa]">{adoptMsg}</span>}
+      {adoptMsg && <span className="text-caption text-[var(--text-muted)]">{adoptMsg}</span>}
 
       {interactive && (
         <label className="flex items-start gap-2 text-body cursor-pointer">
           <input type="checkbox" className="mt-1" checked={!!value}
             onChange={(e) => onChange!(e.target.checked ? { dir: inst.dir, previousFile: result.previousFile } : null)} />
           <span className="flex flex-col min-w-0">
-            <span className="text-white font-semibold">{ui.toggle}</span>
-            <span className="text-caption text-[#aaaaaa]">{result.status === 'same' ? ui.repairHint : ui.toggleHint}</span>
+            <span className="text-[var(--text-strong)] font-semibold">{ui.toggle}</span>
+            <span className="text-caption text-[var(--text-muted)]">{result.status === 'same' ? ui.repairHint : ui.toggleHint}</span>
           </span>
         </label>
       )}

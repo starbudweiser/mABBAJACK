@@ -538,3 +538,18 @@ export function dedupeByPriority(directives, outPathOf, priority) {
   }
   return { directives: out, removed };
 }
+
+/** Insère les plugins ajoutés à leur place d'après le loadorder.txt de la liste ; `unplaced` = ceux qu'il ignore
+ *  (mis à la fin). lines : plugins.txt ; names : noms à insérer ; order : contenu de loadorder.txt. */
+export function insertByLoadOrder(lines, names, order) {
+  const key = (l) => String(l).replace(/^\*/, '').trim().toLowerCase();
+  const rank = new Map(String(order || '').split('\n').map(key).filter((k) => k && !k.startsWith('#')).map((k, i) => [k, i]));
+  const next = [...lines], unplaced = [];
+  for (const name of [...names].sort((a, b) => (rank.get(key(a)) ?? Infinity) - (rank.get(key(b)) ?? Infinity))) {
+    const r = rank.get(key(name));
+    if (r === undefined) { unplaced.push(name); next.push(`*${name}`); continue; }
+    const at = next.findIndex((l) => (rank.get(key(l)) ?? -1) > r);
+    next.splice(at < 0 ? next.length : at, 0, `*${name}`);
+  }
+  return { lines: next, unplaced };
+}

@@ -30,8 +30,8 @@ export const Header: React.FC<HeaderProps> = ({
   const simpleLabel = (SIMPLE_UI[language] ?? SIMPLE_UI.fr).modeSimple;
 
   const TAB_BASE = 'px-3 py-1.5 rounded-md text-body font-medium flex items-center gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap';
-  const TAB_ACTIVE = `${TAB_BASE} bg-[#35353a] text-white font-semibold`; // onglet courant : fond « sélectionné » Socle, sans aplat bleu
-  const TAB_IDLE = `${TAB_BASE} text-[#aaaaaa] hover:text-white hover:bg-[#2c2c31]`;
+  const TAB_ACTIVE = `${TAB_BASE} bg-[var(--surface-selected)] text-[var(--text-strong)] font-semibold`; // onglet courant : fond « sélectionné » Socle, sans aplat bleu
+  const TAB_IDLE = `${TAB_BASE} text-[var(--text-muted)] hover:text-[var(--text-strong)] hover:bg-[var(--control)]`;
 
   const TABS: Array<{ id: ActiveTab; icon: string; label: string }> = [
     { id: 'gallery',   icon: '🏪', label: t.header.tabs.gallery },
@@ -41,17 +41,17 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="h-14 px-3 bg-[#181818] border-b border-[#2e2e2e] flex items-center justify-between select-none z-30 flex-shrink-0 gap-2 min-w-0">
+    <header className="h-14 px-3 bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-between select-none z-30 flex-shrink-0 gap-2 min-w-0">
 
       {/* Brand */}
       <div className="flex items-center gap-2 flex-shrink-0">
-        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#0369a1] to-[#0369a1] flex items-center justify-center text-white font-black text-body shadow-md shadow-[#0369a1]/20 flex-shrink-0">
+        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[var(--accent-fill)] to-[var(--accent-fill)] flex items-center justify-center text-[var(--text-strong)] font-black text-body shadow-md shadow-[#0369a1]/20 flex-shrink-0">
           ⚡
         </div>
         <div className="hidden sm:block min-w-0">
-          <h1 className="text-title font-extrabold text-white tracking-wide flex items-center gap-1.5">
+          <h1 className="text-title font-extrabold text-[var(--text-strong)] tracking-wide flex items-center gap-1.5">
             <span>mABBAJACK</span>
-            <span className="text-caption font-mono px-1 py-0.5 rounded bg-[#0369a1]/15 text-[#38bdf8] border border-[#0ea5e9]/30">
+            <span className="text-caption font-mono px-1 py-0.5 rounded bg-[#0369a1]/15 text-[var(--accent-text)] border border-[#0ea5e9]/30">
               v{version}
             </span>
           </h1>
@@ -60,7 +60,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Navigation Tabs — scrollable so they never overflow */}
       <nav className="flex-1 min-w-0 overflow-x-auto scrollbar-hide">
-        <div className="flex items-center bg-[#1a1a1a] border border-[#2e2e2e] p-1 rounded-lg gap-0.5 w-max mx-auto">
+        <div className="flex items-center bg-[var(--bg-sunken)] border border-[var(--border)] p-1 rounded-lg gap-0.5 w-max mx-auto">
           {TABS.map((tab) => (
             <button
               key={tab.id}
@@ -86,17 +86,17 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Nexus badge — hidden below xl to avoid overflow */}
         <div className={`hidden xl:flex items-center gap-1.5 h-7 px-2.5 rounded-md text-meta font-medium border whitespace-nowrap ${
           nexusAccount?.isPremium
-            ? 'bg-[#1e1e1e] text-[#38bdf8] border-[#0369a1]'
+            ? 'bg-[var(--surface-raised)] text-[var(--accent-text)] border-[var(--accent-fill)]'
             : nexusAccount?.valid
-            ? 'bg-[#222222] text-[#38bdf8] border-[#0369a1]'
-            : 'bg-[#222222] text-[#666666] border-[#2e2e2e]'
+            ? 'bg-[var(--surface-raised)] text-[var(--accent-text)] border-[var(--accent-fill)]'
+            : 'bg-[var(--surface-raised)] text-[var(--text-muted)] border-[var(--border)]'
         }`}>
           <span>🛡️</span>
           <span>{nexusAccount?.isPremium ? 'Premium ⭐' : nexusAccount?.valid ? ui.nexusFree : 'Nexus'}</span>
         </div>
 
         <button type="button" onClick={() => setMode('simple')}
-          className="h-7 px-2 rounded-md bg-[#1e1e1e] hover:bg-[#2c2c2c] border border-[#333333] text-[#aaaaaa] hover:text-white text-body cursor-pointer flex-shrink-0">
+          className="h-7 px-2 rounded-md bg-[var(--surface-raised)] hover:bg-[var(--control)] border border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-strong)] text-body cursor-pointer flex-shrink-0">
           {simpleLabel}
         </button>
 
@@ -104,7 +104,7 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="h-7 px-2 rounded-md bg-[#1e1e1e] hover:bg-[#2c2c2c] border border-[#333333] text-[#aaaaaa] hover:text-white text-body flex items-center gap-1.5 transition-colors cursor-pointer flex-shrink-0"
+          className="h-7 px-2 rounded-md bg-[var(--surface-raised)] hover:bg-[var(--control)] border border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-strong)] text-body flex items-center gap-1.5 transition-colors cursor-pointer flex-shrink-0"
           title={t.header.tabs.settings}
           aria-label={t.header.tabs.settings}
         >

@@ -103,7 +103,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WebB
         main.bridge = self
         let size = initialSize()
         mainWindow = NSWindow(contentRect: NSRect(origin: .zero, size: size),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        // L'en-tête de l'interface (52 px) fait office de barre de titre, feux centrés dedans
+        mainWindow.titlebarAppearsTransparent = true
+        mainWindow.titleVisibility = .hidden
+        mainWindow.toolbar = NSToolbar()
+        mainWindow.toolbarStyle = .unified
         mainWindow.title = "mABBAJACK"
         mainWindow.contentView = main.webView
         mainWindow.isReleasedWhenClosed = false

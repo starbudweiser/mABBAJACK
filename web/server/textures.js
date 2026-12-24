@@ -159,7 +159,7 @@ export class TextureQueue {
           moveFile(conv, it.outputPath);
           result.converted++;
           const got = fs.statSync(it.outputPath).size;
-          if (it.size && got !== it.size) result.sizeMismatch.push({ to: it.to, expected: it.size, actual: got });
+          if (it.size && got !== it.size) result.sizeMismatch.push({ to: it.to, expected: it.size, actual: got, args: args.slice(0, args.length - items.length).join(' ') });
         } else {
           moveFile(it.input, it.outputPath);
           const why = out.split('\n').find((l) => l.includes(`${it.n}.dds`) && /FAILED/.test(l)) || out.trim().split('\n').pop() || `code ${code}`;

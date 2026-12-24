@@ -10,13 +10,14 @@ import { broadcastLog, broadcastProgress, debugLog, currentInstallJob, logHistor
 import { writeLog, startInstallLog, endInstallLog } from './logger.js';
 import { matchInRoot, rankGameRoots, siblingGameRoots } from './gameroot.js';
 import { downloadWabbajackCdn, downloadGoogleDrive, downloadHttp } from './downloaders.js';
-import { buildSelection, dedupeByPriority, renderModlistTxt, loadRawModlist, readZipEntry } from './modprofile.js';
+import { buildSelection, dedupeByPriority, renderModlistTxt, loadRawModlist, readZipEntry, insertByLoadOrder } from './modprofile.js';
 import { checkDiskSpace, fmtBytes } from './diskspace.js';
 import { openLazyZip } from './lazyzip.js';
 import { HashCache, verifyArchive, verifyInstalledFiles, findStrayFiles, archiveSourceUrl, listDownloadDir, modOf } from './archivecheck.js';
 import { isTempPath, locateWabbajack } from './locate.js';
-import { resolveDirectivePath, detectGameRootFolders, setGameRootFolders, getGameRootFolders, KNOWN_GAME_ROOT_NAMES } from './paths.js';
+import { userPath, resolveDirectivePath, detectGameRootFolders, setGameRootFolders, getGameRootFolders, KNOWN_GAME_ROOT_NAMES } from './paths.js';
 import { installDirName, writeSnapshot, removeFiles } from './update.js';
+import { installedSkseVersion, usageLines } from './readme.js';
 import { getExpectedSkyrimVersion, isGameFileArchive, isIgnorableGameFile, gameFileRel, GAME_EXES, isGameRoot, gameSearchDirs, expectedGameFilePath } from './gamefiles.js';
 import { getNexusDownloadUrl, nexusDomain, nexusFetch } from './nexus.js';
 import { makeDirResilient, testWriteAccess, find7z, findUnar, findTexconvBin } from './tools.js';
@@ -83,9 +84,13 @@ export async function startInstall(req, res) {
   const { modlist, downloadsPath, destPath, nexusApiKey, gamePath, options, uiLanguage, macAdapt } = req.body;
   if (!modlist || !destPath) return res.status(400).json({ error: 'Modlist et dossier READY TO PLAY requis.' });
 
+  // Chemins relatifs refusés avant tout travail (« ~ » est développé)
+  try { for (const p of [destPath, downloadsPath, gamePath]) if (p && String(p).trim()) userPath(p); }
+  catch (e) { return res.status(400).json({ error: e.message }); }
+
   // Build the modlist-named subdirectory: UPPERCASE, filesystem-safe chars only
   // e.g. "Nordic Souls PBR" → destPath/NORDIC_SOULS_PBR/
-  const baseDest     = path.resolve(destPath.trim());
+  const baseDest     = userPath(destPath);
   // Mise à jour : dossier de l'installation existante (sous-dossier direct de READY TO PLAY)
   const updateMode   = !!options?.update;
   const updateDir    = updateMode && typeof options.update?.dir === 'string' ? path.resolve(options.update.dir) : null;
@@ -93,7 +98,7 @@ export async function startInstall(req, res) {
     ? path.basename(updateDir)
     : installDirName(modlist.name || modlist.title);
   const cleanDest    = path.join(baseDest, modlistDirName);
-  const downloadsRoot = downloadsPath ? path.resolve(downloadsPath.trim()) : path.join(baseDest, 'DOWNLOADS');
+  const downloadsRoot = downloadsPath ? userPath(downloadsPath) : path.join(baseDest, 'DOWNLOADS');
   const cleanDownloads = resolveVortexDownloadDir(downloadsRoot, modlist.gameType);
   const vortexSubfolder = cleanDownloads !== downloadsRoot;
 
@@ -254,7 +259,7 @@ export async function startInstall(req, res) {
           const gameName = games[0]?.State?.Game;
           const exes = GAME_EXES[String(gameName || '').toLowerCase()] || GAME_EXES.skyrimspecialedition;
           const isRoot = (p) => isGameRoot(p, exes);
-          const userRoot = gamePath && String(gamePath).trim() ? path.resolve(String(gamePath).trim()) : null;
+          const userRoot = gamePath && String(gamePath).trim() ? userPath(gamePath) : null;
           const roots = [];
           if (userRoot) {
             if (isRoot(userRoot)) roots.push(userRoot);
@@ -395,7 +400,7 @@ export async function startInstall(req, res) {
       broadcastLog('info', `Scan : ${readyCount}/${archives.length} archives correctes, ${missingCount} absente(s) ou incorrecte(s).`);
       for (const a of archiveStatuses) {
         if (a.status === 'ready') continue;
-        if (isGameFileArchive(a)) broadcastLog('warn', `  ✗ Manquant : ${path.basename(gameFileRel(a))} — fichier original du jeu (attendu : ${expectedGameFilePath(a, gamePath)})`);
+        if (isGameFileArchive(a)) broadcastLog('warn', a.wrongVersion ? `  ✗ Autre version : ${path.basename(gameFileRel(a))} — le fichier du jeu existe mais ne correspond pas à la version attendue par la liste (${expectedGameFilePath(a, gamePath)})` : `  ✗ Manquant : ${path.basename(gameFileRel(a))} — fichier original du jeu (attendu : ${expectedGameFilePath(a, gamePath)})`);
         else if (a.wrongVersion) broadcastLog('warn', `  ✗ Mauvaise version : ${a.Name} — ${describeWrongVersion(a)}`);
         else broadcastLog('warn', `  ✗ Manquant : ${a.Name} — archive de mod`);
       }
@@ -916,6 +921,7 @@ export async function startInstall(req, res) {
       }
       let directivesProcessed = 0;
       let installCheck = null;
+      let failedArchives = [];
 
       if (directives.length > 0) {
         broadcastProgress({
@@ -963,15 +969,17 @@ export async function startInstall(req, res) {
 
         broadcastLog('success', `✓ Directives : ${result.processed} traitée(s), ${result.skipped} ignorée(s), ${result.errors} erreur(s).`);
         directivesProcessed = result.processed;
+        failedArchives = result.failedArchives || [];
 
         // ── Contrôle post-installation : chaque fichier mods/<mod>/… doit exister avec la bonne taille ──
         broadcastProgress({ stage: 'extracting_files', stageName: 'Contrôle de l\'installation', overallPercent: 86, currentTask: 'Contrôle des fichiers installés…' });
         try {
           const lostHashes = new Set(missingReport.map((m) => m.arc.Hash).filter(Boolean));
+          const ignoredHashes = new Set(archiveStatuses.filter((a) => a.ignored).map((a) => a.Hash));
           // Fichiers des mods et du dossier du jeu de l'instance (« Game Root/ », « Stock Game/ »…)
           const rootFolders = new Set([...getGameRootFolders()].map((n) => n.toLowerCase()));
           const isGameRootOut = (to) => rootFolders.has(String(to || '').replace(/\\/g, '/').split('/')[0].toLowerCase());
-          const toCheck = directives.filter((d) => (modOf(d.To) || isGameRootOut(d.To)) && !/Remapped/i.test(d.$type || ''));
+          const toCheck = directives.filter((d) => !ignoredHashes.has(d.ArchiveHash) && (modOf(d.To) || isGameRootOut(d.To)) && !/Remapped/i.test(d.$type || ''));
           const chk = await verifyInstalledFiles(toCheck, (to) => resolveDirectivePath(to, cleanDest), {
             signal,
             onProgress: (done, total) => broadcastProgress({ currentTask: `Contrôle des fichiers installés : ${done}/${total}`, stagePercent: Math.round((done / Math.max(1, total)) * 100) }),
@@ -1061,7 +1069,13 @@ export async function startInstall(req, res) {
           added++;
           return `*${l.trim()}`;
         });
-        for (const [key, name] of selection.pluginsAdded) if (!seen.has(key)) { next.push(`*${name}`); added++; }
+        const missing = [...selection.pluginsAdded].filter(([key]) => !seen.has(key)).map(([, name]) => name);
+        let order = '';
+        try { order = fs.readFileSync(path.join(cleanDest, 'loadorder.txt'), 'utf-8'); } catch { /* liste sans loadorder.txt */ }
+        const placed = insertByLoadOrder(next, missing, order);
+        next.splice(0, next.length, ...placed.lines);
+        added += missing.length;
+        if (placed.unplaced.length) broadcastLog('warn', `⚠ Plugin(s) absent(s) de l'ordre de chargement de la liste, placés à la fin : ${placed.unplaced.join(', ')}`);
         if (added > 0) {
           broadcastLog('info', `ℹ ${added} plugin(s) de mods activés par vos choix ajoutés à plugins.txt.`);
           pluginsContent = next.join('\n');
@@ -1081,6 +1095,9 @@ export async function startInstall(req, res) {
       fs.writeFileSync(path.join(cleanDest, 'loadorder.txt'), loadOrderContent, 'utf-8');
 
       const expected = (modlist.gameType || modlist.skyrimVersion || modlist.archives?.length) ? getExpectedSkyrimVersion(modlist.gameType, modlist.skyrimVersion, modlist.archives) : { label: 'Skyrim', versionHint: '?' };
+      // Liste qui rétrograde le jeu : la version réelle est celle du SKSE installé
+      const skseVersion = installedSkseVersion(cleanDest);
+      if (skseVersion) { expected.versionHint = skseVersion; if (expected.edition !== 'VR') { expected.label = /^1\.5\./.test(skseVersion) ? 'Skyrim SE' : 'Skyrim AE'; } }
       const readme = [
         `======================================================================`,
         ` mABBAJACK v3 — READY TO PLAY`,
@@ -1088,23 +1105,16 @@ export async function startInstall(req, res) {
         ` Jeu cible : ${expected.label} (${expected.versionHint})`,
         `======================================================================`,
         ``,
-        `COMMENT UTILISER CET INSTALLATION :`,
-        `  Ce dossier contient exactement les fichiers que l'auteur de la`,
-        `  modlist a sélectionnés via FOMOD et Mod Organizer 2.`,
-        `  Chaque fichier a été extrait précisément selon les directives`,
-        `  du fichier .wabbajack (FromArchive, InlineFile, PatchedFromArchive).`,
+        ...usageLines(uiLanguage, { standalone: fs.existsSync(path.join(cleanDest, 'SkyrimSE.exe')) || fs.existsSync(path.join(cleanDest, 'SkyrimVR.exe')), version: expected.versionHint }),
         ``,
-        `  1. Copiez le contenu de ce dossier dans votre Skyrim/Data/`,
-        `  2. Copiez plugins.txt vers :`,
-        `       ~/Library/Application Support/Skyrim Special Edition/plugins.txt`,
-        `  3. Lancez SKSE64 (version ${expected.versionHint})`,
-        ``,
+        ...(fs.existsSync(path.join(cleanDest, 'profile-ini')) ? [`INI DE LA LISTE : dossier profile-ini/. Copiez-les dans « Documents/My Games/Skyrim Special Edition/ » (dans la bouteille sous CrossOver), après avoir sauvegardé les vôtres.`, ``] : []),
         `STATISTIQUES :`,
         `  Archives téléchargées : ${downloadedCount}`,
         `  Directives traitées   : ${directivesProcessed} / ${directives.length}`,
         `  Plugins actifs        : ${pluginCount}`,
         `  Fichiers sources manquants : ${missingReport.length} (${missingReport.reduce((s, m) => s + m.files, 0)} fichier(s) de la modlist non installés)`,
         ...missingReport.map((m) => `    - ${isGameFileArchive(m.arc) ? `[JEU] ${expectedGameFilePath(m.arc, gamePath)}` : `[MOD] ${m.arc.Name}${m.arc.wrongVersion ? ' [MAUVAISE VERSION]' : ''}${(manualUrls.get(m.arc.Name) || archiveSourceUrl(m.arc)) ? ` — ${manualUrls.get(m.arc.Name) || archiveSourceUrl(m.arc)}` : ''}`} (${m.files} fichier(s))`),
+        ...(failedArchives.length ? [`  Extractions en échec : ${failedArchives.length}`, ...failedArchives.map((f) => `    - ${f.name} (${f.files} fichier(s)) : ${f.reason}`)] : []),
         ...(installCheck ? [`  Contrôle des fichiers  : ${installCheck.checked} vérifiés, ${installCheck.explained.length + installCheck.unexplained.length} absents, ${installCheck.wrongSize.length} de taille différente, ${(installCheck.stray || []).length} de mods désactivés (voir CONTROLE_INSTALLATION.txt)`] : []),
         `  Généré le             : ${new Date().toLocaleString('fr-FR')}`,
         `======================================================================`,
@@ -1116,6 +1126,7 @@ export async function startInstall(req, res) {
           `Contrôle de l'installation — ${modlist.name} v${modlist.version || '?'} — ${new Date().toLocaleString('fr-FR')}`,
           `Fichiers vérifiés : ${installCheck.checked}`,
           ...sect('ARCHIVES ABSENTES OU INCORRECTES', missingReport.map((m) => `  ${isGameFileArchive(m.arc) ? path.basename(gameFileRel(m.arc)) : m.arc.Name} — ${m.arc.wrongVersion ? `mauvaise version : ${describeWrongVersion(m.arc)}` : 'absente'} — ${m.files} directive(s)${archiveSourceUrl(m.arc) ? ` — ${archiveSourceUrl(m.arc)}` : ''}`)),
+          ...sect('EXTRACTIONS EN ÉCHEC', failedArchives.map((f) => `  ${f.name} — ${f.files} fichier(s) — ${f.reason}`)),
           ...sect('ABSENTS (archive manquante)', installCheck.explained.map((m) => `  ${m.to}`)),
           ...sect('ABSENTS (cause inconnue)', installCheck.unexplained.map((m) => `  ${m.to}`)),
           ...sect('TAILLE DIFFÉRENTE', installCheck.wrongSize.map((m) => `  ${m.to} — ${m.actual} o au lieu de ${m.expected} o`)),
@@ -1170,7 +1181,10 @@ export async function startInstall(req, res) {
       broadcastProgress({ stage: 'completed', stageName: 'Déploiement terminé !', mac: macReport, overallPercent: 100, stagePercent: 100, processedItems: directives.length, totalItems: directives.length, currentTask: `✅ "${modlist.name}" prêt dans "${cleanDest}"`, speedBytesPerSec: 0, etaSeconds: 0, hasError: false, errorMessage: null });
 
       broadcastLog('success', `\n═══════════════════════════════════════════════════`);
-      broadcastLog('success', `  🎉 Déploiement terminé — "${modlist.name}"`);
+      broadcastLog(failedArchives.length ? 'warn' : 'success', failedArchives.length
+        ? `  ⚠ Déploiement terminé avec ${failedArchives.length} extraction(s) en échec — "${modlist.name}" est incomplète`
+        : `  🎉 Déploiement terminé — "${modlist.name}"`);
+      for (const f of failedArchives) broadcastLog('warn', `  • ${f.name} — ${f.files} fichier(s) non installé(s) : ${f.reason}`);
       broadcastLog('success', `  📁 ${cleanDest}`);
       if (missingReport.length > 0) {
         const lostFiles = missingReport.reduce((s, m) => s + m.files, 0);

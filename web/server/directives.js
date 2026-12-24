@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import JSZip from 'jszip';
-import { jobControl, trackedSpawn as spawn } from './jobcontrol.js';
+import { jobControl, trackedSpawn as spawn, pausableTimeout } from './jobcontrol.js';
 import { broadcastLog, broadcastProgress, debugLog } from './events.js';
 import { openBsa } from './bsa.js';
 import { looksLikeBsa, extractNestedArchive } from './nested.js';
@@ -95,6 +95,7 @@ export async function processDirectives({ directives, archiveStatuses, destRoot,
   let processed = 0;
   let skipped = 0;
   let errors = 0;
+  const failedArchives = []; // extractions en échec : reprises dans le bilan final
   let processedBytes = 0;
   let gameDirectCopies = 0;   // fichiers originaux du jeu copiés tels quels
   let modDirectCopies = 0;    // archives « fichier unique » (ex. .esp téléchargé directement)
@@ -418,6 +419,9 @@ export async function processDirectives({ directives, archiveStatuses, destRoot,
       fs.writeFileSync(listFilePath, neededPaths.join('\n'), 'utf8');
 
 
+      // Délai d'extraction : 10 min + 1 s par Mo (les grosses archives sont lentes), pauses exclues
+      const extractLimit = 600000 + Math.round((Number(archive.Size) || 0) / 1e6) * 1000;
+
       // Helper: run unar for full RAR extraction then resolve/reject
       const runUnar = (outputDir) => new Promise((res2, rej2) => {
         const proc = spawn(unarBin, [
@@ -429,10 +433,10 @@ export async function processDirectives({ directives, archiveStatuses, destRoot,
         let stderr2 = '';
         proc.stdout.resume();
         proc.stderr.on('data', (d) => { stderr2 += d.toString(); });
-        const t = setTimeout(() => { proc.kill('SIGKILL'); rej2(new Error(`Timeout unar pour ${archive.Name}`)); }, 600000);
-        proc.on('error', (err) => { clearTimeout(t); rej2(err); });
+        const stopT = pausableTimeout(() => { proc.kill('SIGKILL'); rej2(new Error(`Timeout unar pour ${archive.Name}`)); }, extractLimit);
+        proc.on('error', (err) => { stopT(); rej2(err); });
         proc.on('close', (c) => {
-          clearTimeout(t);
+          stopT();
           if (c === 0) res2();
           else rej2(new Error(`unar exit ${c}: ${stderr2.slice(0, 200)}`));
         });
@@ -463,11 +467,13 @@ export async function processDirectives({ directives, archiveStatuses, destRoot,
         proc.stdout.resume();
         proc.stderr.on('data', (d) => { stderr += d.toString(); });
 
-        const timer = setTimeout(() => { proc.kill('SIGKILL'); reject(new Error(`Timeout 10min pour ${archive.Name}`)); }, 600000);
+        let timedOut = false;
+        const stopT = pausableTimeout(() => { timedOut = true; proc.kill('SIGKILL'); reject(new Error(`Extraction trop longue : ${archive.Name}`)); }, extractLimit);
 
-        proc.on('error', (err) => { clearTimeout(timer); reject(err); });
+        proc.on('error', (err) => { stopT(); reject(err); });
         proc.on('close', (code) => {
-          clearTimeout(timer);
+          stopT();
+          if (timedOut) return; // déjà en échec : aucune extraction de repli
           // code 0 = OK, code 1 = warnings (still OK)
           if (code === 0 || code === 1) { resolve(); return; }
 
@@ -494,10 +500,10 @@ export async function processDirectives({ directives, archiveStatuses, destRoot,
               let stderr3 = '';
               proc3.stdout.resume();
               proc3.stderr.on('data', (d) => { stderr3 += d.toString(); });
-              const timer3 = setTimeout(() => { proc3.kill('SIGKILL'); reject(new Error(`Timeout (fallback) pour ${archive.Name}`)); }, 600000);
-              proc3.on('error', (err) => { clearTimeout(timer3); reject(err); });
+              const stop3 = pausableTimeout(() => { proc3.kill('SIGKILL'); reject(new Error(`Extraction trop longue (repli) : ${archive.Name}`)); }, extractLimit);
+              proc3.on('error', (err) => { stop3(); reject(err); });
               proc3.on('close', (c3) => {
-                clearTimeout(timer3);
+                stop3();
                 if (c3 === 0 || c3 === 1) resolve();
                 else reject(new Error(`7z exit ${c3}: ${stderr3.slice(0, 300)}`));
               });
@@ -623,6 +629,7 @@ export async function processDirectives({ directives, archiveStatuses, destRoot,
       broadcastLog('warn', `  ⚠ Erreur batch ${archive.Name} : ${batchErr.message.slice(0, 200)}`);
       debugLog(`Erreur batch complète : ${archive.Name} (${archive.localPath})`, batchErr?.stack || batchErr?.message);
       skipped += archDirectives.length - archiveProcessed;
+      failedArchives.push({ name: archive.Name, reason: batchErr.message.slice(0, 200), files: archDirectives.length - archiveProcessed });
     } finally {
       for (const nb of nestedBsa.values()) nb.close();
       try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
@@ -669,7 +676,7 @@ export async function processDirectives({ directives, archiveStatuses, destRoot,
     }
     if (r.sizeMismatch.length > 0) {
       broadcastLog('warn', `  ⚠ ${r.sizeMismatch.length} texture(s) convertie(s) d'une taille différente du manifeste : ${names(r.sizeMismatch)}`);
-      for (const f of r.sizeMismatch) debugLog(`texconv taille : ${f.to} — ${f.actual} o au lieu de ${f.expected} o`);
+      for (const f of r.sizeMismatch) debugLog(`texconv taille : ${f.to} — ${f.actual} o au lieu de ${f.expected} o — texconv ${f.args}`);
     }
   }
 
@@ -787,5 +794,5 @@ export async function processDirectives({ directives, archiveStatuses, destRoot,
     broadcastLog('warn', `  ⚠ Erreur nettoyage .modgroups : ${cleanErr.message}`);
   }
 
-  return { processed, skipped, errors };
+  return { processed, skipped, errors, failedArchives };
 }

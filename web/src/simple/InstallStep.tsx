@@ -1,4 +1,6 @@
 import React from 'react';
+import { DrawnCheck } from '../components/Fx';
+import { Icon, richLine } from '../components/Icon';
 import { useI18n } from '../locales';
 import { translateLog } from '../locales/logCatalog';
 import { fmtNum } from '../locales/uiScreens';
@@ -36,18 +38,18 @@ export const InstallStep: React.FC<Props> = ({ onOpenManual, onOpenPluginsTxt, o
 
   if (p.stage === 'completed') {
     const missing = p.missingArchivesCount > 0 && (
-      <div className="rounded-lg border border-[#f59e0b]/40 bg-[#3f2a0c]/30 p-3 text-body text-[#fbbf24] flex flex-col gap-2 items-center text-center">
-        <p>⚠ {fillText(ui.doneMissing, { n: p.missingArchivesCount }, language)}</p>
-        <p className="text-meta text-[#aaaaaa]">{ui.doneRelaunch}</p>
+      <div className="rounded-lg border border-[#f59e0b]/40 bg-[#3f2a0c]/30 p-3 text-body text-[var(--warning-soft)] flex flex-col gap-2 items-center text-center">
+        <p><Icon n="alert" /> {fillText(ui.doneMissing, { n: p.missingArchivesCount }, language)}</p>
+        <p className="text-meta text-[var(--text-muted)]">{ui.doneRelaunch}</p>
         <button type="button" className={btn.warning} onClick={onOpenManual}>{fillText(ui.manualDownloads, { n: p.missingArchivesCount }, language)}</button>
       </div>
     );
     const actions = (
       <>
-        <p className="text-body text-[#aaaaaa] text-center">{ui.doneHow}</p>
+        <p className="text-body text-[var(--text-muted)] text-center">{ui.doneHow}</p>
         <div className="flex flex-wrap justify-center gap-2 pt-2">
-          <button type="button" className={btn.primary} onClick={m.openDestFolder}>📂 {ui.openFolder}</button>
-          <button type="button" className={btn.secondary} onClick={onOpenPluginsTxt}>📄 {ui.pluginsTxt}</button>
+          <button type="button" className={btn.primary} onClick={m.openDestFolder}><Icon n="folder" /> {ui.openFolder}</button>
+          <button type="button" className={btn.secondary} onClick={onOpenPluginsTxt}><Icon n="file" /> {ui.pluginsTxt}</button>
         </div>
         <button type="button" className={`${btn.ghost} self-center`} onClick={onAnother}>{ui.another}</button>
       </>
@@ -68,20 +70,20 @@ export const InstallStep: React.FC<Props> = ({ onOpenManual, onOpenPluginsTxt, o
     return (
       <div className="flex-1 overflow-y-auto p-6 flex items-center justify-center select-text">
         <div className={`${card} max-w-lg w-full items-center text-center gap-4 p-8`}>
-          <div className="text-[48px]">✅</div>
-          <h2 className="text-display font-bold text-white">{p.missingArchivesCount > 0 ? ui.doneTitleMissing : ui.doneTitle}</h2>
-          <p className="text-body-lg text-[#dddddd] [overflow-wrap:anywhere]">{fillText(ui.doneBody, { name: m.parsedFile?.name || '' }, language)}</p>
+          <DrawnCheck />
+          <h2 className="text-display font-bold text-[var(--text-strong)]">{p.missingArchivesCount > 0 ? ui.doneTitleMissing : ui.doneTitle}</h2>
+          <p className="text-body-lg text-[var(--text)] [overflow-wrap:anywhere]">{fillText(ui.doneBody, { name: m.parsedFile?.name || '' }, language)}</p>
           {p.missingArchivesCount > 0 && (
-            <div className="rounded-lg border border-[#f59e0b]/40 bg-[#3f2a0c]/30 p-3 text-body text-[#fbbf24] flex flex-col gap-2 items-center text-center">
-              <p>⚠ {fillText(ui.doneMissing, { n: p.missingArchivesCount }, language)}</p>
-              <p className="text-meta text-[#aaaaaa]">{ui.doneRelaunch}</p>
+            <div className="rounded-lg border border-[#f59e0b]/40 bg-[#3f2a0c]/30 p-3 text-body text-[var(--warning-soft)] flex flex-col gap-2 items-center text-center">
+              <p><Icon n="alert" /> {fillText(ui.doneMissing, { n: p.missingArchivesCount }, language)}</p>
+              <p className="text-meta text-[var(--text-muted)]">{ui.doneRelaunch}</p>
               <button type="button" className={btn.warning} onClick={onOpenManual}>{fillText(ui.manualDownloads, { n: p.missingArchivesCount }, language)}</button>
             </div>
           )}
-          <p className="text-body text-[#aaaaaa]">{ui.doneHow}</p>
+          <p className="text-body text-[var(--text-muted)]">{ui.doneHow}</p>
           <div className="flex flex-wrap justify-center gap-2 pt-2">
-            <button type="button" className={btn.primary} onClick={m.openDestFolder}>📂 {ui.openFolder}</button>
-            <button type="button" className={btn.secondary} onClick={onOpenPluginsTxt}>📄 {ui.pluginsTxt}</button>
+            <button type="button" className={btn.primary} onClick={m.openDestFolder}><Icon n="folder" /> {ui.openFolder}</button>
+            <button type="button" className={btn.secondary} onClick={onOpenPluginsTxt}><Icon n="file" /> {ui.pluginsTxt}</button>
           </div>
           <button type="button" className={btn.ghost} onClick={onAnother}>{ui.another}</button>
         </div>
@@ -93,10 +95,10 @@ export const InstallStep: React.FC<Props> = ({ onOpenManual, onOpenPluginsTxt, o
     return (
       <div className="flex-1 overflow-y-auto p-6 flex items-center justify-center select-text">
         <div className={`${card} max-w-lg w-full items-center text-center gap-4 p-8 border-[#ef4444]/40`}>
-          <div className="text-[48px]">⚠️</div>
-          <h2 className="text-display font-bold text-white">{ui.failTitle}</h2>
-          {p.errorMessage && <p className="text-body-lg text-[#f87171] [overflow-wrap:anywhere]">{translateLog(p.errorMessage, language)}</p>}
-          <p className="text-body text-[#aaaaaa]">{ui.failHint}</p>
+          <div className="text-[48px]"><Icon n="alert" /></div>
+          <h2 className="text-display font-bold text-[var(--text-strong)]">{ui.failTitle}</h2>
+          {p.errorMessage && <p className="text-body-lg text-[var(--danger-soft)] [overflow-wrap:anywhere]">{translateLog(p.errorMessage, language)}</p>}
+          <p className="text-body text-[var(--text-muted)]">{ui.failHint}</p>
           <button type="button" className={btn.primary} onClick={onBack}>{ui.retry}</button>
         </div>
       </div>
@@ -111,30 +113,30 @@ export const InstallStep: React.FC<Props> = ({ onOpenManual, onOpenPluginsTxt, o
   return (
     <div className="flex-1 overflow-y-auto p-6 select-text">
       <div className="max-w-2xl mx-auto flex flex-col gap-4">
-        <h2 className="text-display font-bold text-white">{ui.installTitle}</h2>
-        <p className="text-body-lg text-[#aaaaaa] [overflow-wrap:anywhere]">{m.parsedFile?.name}</p>
+        <h2 className="text-display font-bold text-[var(--text-strong)]">{ui.installTitle}</h2>
+        <p className="text-body-lg text-[var(--text-muted)] [overflow-wrap:anywhere]">{m.parsedFile?.name}</p>
 
         <div className={`${card} gap-3`}>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-heading font-bold text-white min-w-0 truncate">{p.isPaused ? ui.paused : stageLabel(p.stage)}</span>
-            <span className="text-heading font-bold text-[#38bdf8] font-mono tabular-nums shrink-0 min-w-[4.5rem] text-right">{indeterminate ? '' : `${fmtNum(Math.round(pct), language)} %`}</span>
+            <span className="text-heading font-bold text-[var(--text-strong)] min-w-0 truncate">{p.isPaused ? ui.paused : stageLabel(p.stage)}</span>
+            <span className="text-heading font-bold text-[var(--accent-text)] font-mono tabular-nums shrink-0 min-w-[4.5rem] text-right">{indeterminate ? '' : `${fmtNum(Math.round(pct), language)} %`}</span>
           </div>
-          <div className="h-3 rounded-full bg-[#262626] overflow-hidden">
-            <div className={`h-full rounded-full bg-[#0ea5e9] transition-[width] duration-500 ${indeterminate ? 'animate-pulse' : ''}`} style={{ width: indeterminate ? '100%' : `${pct}%` }} />
+          <div className="h-3 rounded-full bg-[var(--control)] overflow-hidden">
+            <div className={`h-full rounded-full bg-[var(--accent-fill)] transition-[width] duration-500 ${indeterminate ? 'animate-pulse' : ''}`} style={{ width: indeterminate ? '100%' : `${pct}%` }} />
           </div>
           {/* hauteur réservée : les compteurs apparaissent sans pousser le reste */}
-          <div className="flex flex-wrap justify-between gap-2 text-body text-[#aaaaaa] min-h-[1.5em] tabular-nums">
+          <div className="flex flex-wrap justify-between gap-2 text-body text-[var(--text-muted)] min-h-[1.5em] tabular-nums">
             <span>{p.totalItems > 0 && !(scanning && p.processedItems === 0) ? `${fmtNum(p.processedItems, language)} / ${fmtNum(p.totalItems, language)}` : ''}</span>
             <span>{p.etaSeconds > 0 ? fillText(ui.eta, { time: mmss(p.etaSeconds) }, language) : ''}</span>
           </div>
-          <p className="text-meta text-[#8f8f8f] truncate min-h-[1.4em]" title={p.currentTask ? translateLog(p.currentTask, language) : undefined}>{p.currentTask ? translateLog(p.currentTask, language) : ''}</p>
+          <p className="text-meta text-[var(--text-muted)] truncate min-h-[1.4em]" title={p.currentTask ? translateLog(p.currentTask, language) : undefined}>{p.currentTask ? translateLog(p.currentTask, language) : ''}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {p.isPaused
             ? <button type="button" className={btn.success} onClick={m.resumeInstall}>▶ {ui.resume}</button>
-            : <button type="button" className={btn.secondary} onClick={m.pauseInstall}>⏸ {ui.pause}</button>}
-          <button type="button" className={btn.danger} onClick={() => { m.cancelInstall(); onBack(); }}>✕ {ui.cancel}</button>
+            : <button type="button" className={btn.secondary} onClick={m.pauseInstall}><Icon n="pause" /> {ui.pause}</button>}
+          <button type="button" className={btn.danger} onClick={() => { m.cancelInstall(); onBack(); }}><Icon n="cross" /> {ui.cancel}</button>
           {p.missingArchivesCount > 0 && (
             <button type="button" className={`${btn.warning} ml-auto tabular-nums`} onClick={onOpenManual}>
               {fillText(ui.manualDownloads, { n: p.missingArchivesCount }, language)}
@@ -143,11 +145,11 @@ export const InstallStep: React.FC<Props> = ({ onOpenManual, onOpenPluginsTxt, o
         </div>
 
         <details className="group">
-          <summary className="cursor-pointer select-none text-body text-[#8f8f8f] hover:text-white">{ui.showDetails}</summary>
-          <div className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-[#181818] border border-[#2e2e2e] p-3 font-mono text-meta text-[#aaaaaa] space-y-0.5">
+          <summary className="cursor-pointer select-none text-body text-[var(--text-muted)] hover:text-[var(--text-strong)]">{ui.showDetails}</summary>
+          <div className="mt-2 max-h-72 overflow-y-auto rounded-lg bg-[var(--surface)] border border-[var(--border)] p-3 font-mono text-meta text-[var(--text-muted)] space-y-0.5">
             {m.logs.slice(-100).map((l) => (
-              <div key={l.id} className={`[overflow-wrap:anywhere] ${l.level === 'error' ? 'text-[#f87171]' : l.level === 'warn' ? 'text-[#fbbf24]' : l.level === 'success' ? 'text-[#4ade80]' : ''}`}>
-                {translateLog(l.message, language)}
+              <div key={l.id} className={`[overflow-wrap:anywhere] ${l.level === 'error' ? 'text-[var(--danger-soft)]' : l.level === 'warn' ? 'text-[var(--warning-soft)]' : l.level === 'success' ? 'text-[var(--success-soft)]' : ''}`}>
+                {richLine(translateLog(l.message, language))}
               </div>
             ))}
           </div>
