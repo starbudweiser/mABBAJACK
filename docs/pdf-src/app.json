@@ -1,0 +1,15 @@
+{
+  "nom": "mABBAJACK",
+  "lettre": 0,
+  "accent": "#0369a1",
+  "version": "3.0.0",
+  "date": ["24 décembre 2026", "December 24, 2026"],
+  "collection": "SKYRIM MAC TOOLKIT",
+  "auteurs": "Starbudweiser & Claude Code (Anthropic)",
+  "licence": "MIT",
+  "depot": "github.com/starbudweiser/mABBAJACK",
+  "icone": "../img/icone.png",
+  "img": "../img",
+  "sortie": "..",
+  "documents": ["presentation", "guide"]
+}
