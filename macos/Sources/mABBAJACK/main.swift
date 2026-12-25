@@ -298,8 +298,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WebB
         main?.js("window.mabbajackMenu && window.mabbajackMenu('\(action)')")
     }
 
-    @objc func chooseMode(_ sender: NSMenuItem) {
-        guard let mode = sender.representedObject as? String else { return }
+    @objc func toggleAdvanced(_ sender: NSMenuItem) {
+        let mode = sender.state == .on ? "simple" : "expert"
         setUiMode(mode)
         main?.js("window.mabbajackSetMode && window.mabbajackSetMode('\(mode)')")
     }
@@ -309,15 +309,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WebB
         NSWorkspace.shared.open(Paths.logDir)
     }
 
-    private var modeItems: [NSMenuItem] = []
+    private var advancedItem: NSMenuItem?
 
-    private func markMode(_ mode: String) {
-        for item in modeItems { item.state = (item.representedObject as? String) == mode ? .on : .off }
-    }
+    private func markMode(_ mode: String) { advancedItem?.state = mode == "expert" ? .on : .off }
 
     private func buildMenu() {
         let bar = NSMenu()
-        modeItems = []
 
         // Menu de l'appli : pas de couleur dans les menus, le nom de l'appli y est en texte normal
         let appMenu = NSMenu()
@@ -355,15 +352,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WebB
             m.addItem(withTitle: L("Tout sélectionner"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         })
 
-        let current = modeStore.get()
         bar.addItem(titled("Affichage") { m in
-            for (title, mode) in [("Interface simple", "simple"), ("Interface experte", "expert")] {
-                let item = m.addItem(withTitle: L(title), action: #selector(chooseMode), keyEquivalent: "")
-                item.target = self
-                item.representedObject = mode
-                item.state = mode == current ? .on : .off
-                modeItems.append(item)
-            }
+            // même réglage que la case « Options avancées » des Paramètres
+            let advanced = m.addItem(withTitle: L("Options avancées"), action: #selector(toggleAdvanced), keyEquivalent: "")
+            advanced.target = self
+            advancedItem = advanced
+            markMode(modeStore.get())
             m.addItem(.separator())
             action(m, "Galerie", "gallery")
             action(m, "Inspecteur", "inspector")
