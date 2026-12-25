@@ -159,7 +159,7 @@ enum Updater {
     static func installScript(pid: Int32, newApp: String, destination: String, relaunch: Bool, quiet: Bool = false, chown: String? = nil) -> String {
         let old = destination + ".old"
         let own = chown.map { "/usr/sbin/chown -R \(quoted($0)) \(quoted(destination)) 2>/dev/null\n" } ?? ""
-        let reopen = relaunch ? "/usr/bin/open \(quiet ? "-g " : "")\(quoted(destination))\n" : ""
+        let reopen = relaunch ? "/usr/bin/open \(quiet ? "-g --env SPLASH_QUIET=1 " : "")\(quoted(destination))\n" : ""
         return """
         #!/bin/sh
         while kill -0 \(pid) 2>/dev/null; do sleep 0.2; done
@@ -630,7 +630,8 @@ final class UpdateEngine: ObservableObject {
         let destination = Bundle.main.bundleURL
         let fm = FileManager.default
         let writable = fm.isWritableFile(atPath: destination.deletingLastPathComponent().path) && fm.isWritableFile(atPath: destination.path)
-        let quiet = ProcessInfo.processInfo.environment["SKYRIM_TOOLS_UPDATE_QUIET"] != nil
+        // appli en arrière-plan (installation automatique) : la relance ne prend pas le focus
+        let quiet = ProcessInfo.processInfo.environment["SKYRIM_TOOLS_UPDATE_QUIET"] != nil || !NSApp.isActive
         let chown = writable ? nil : "\(getuid()):\(getgid())"
         let text = Updater.installScript(pid: ProcessInfo.processInfo.processIdentifier, newApp: newApp.path, destination: destination.path,
                                          relaunch: true, quiet: quiet, chown: chown)
